@@ -1,0 +1,17 @@
+[package]
+name = "omniwealth-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Pure safe Rust domain engine for OmniWealth v2"
+
+[dependencies]
+bs58.workspace = true
+flate2.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

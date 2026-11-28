@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/omniwealth-core",
+    "crates/omniwealth-wasm",
+    "crates/omniwealth-ffi",
+    "crates/omniwealth-cli",
+]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+repository = "https://github.com/JustPras/omniwealth"
+authors = ["OmniWealth Engineering"]
+description = "Safe Rust financial computation, parsing, reconciliation, and crypto engine for OmniWealth v2"
+
+[workspace.dependencies]
+bs58 = "0.5.1"
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+regex = "1.13"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10.9"
+omniwealth-core = { path = "crates/omniwealth-core" }
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

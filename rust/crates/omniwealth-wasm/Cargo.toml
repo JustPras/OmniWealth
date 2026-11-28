@@ -1,0 +1,17 @@
+[package]
+name = "omniwealth-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Zero-CLI linear-memory WebAssembly bridge for OmniWealth v2"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+omniwealth-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

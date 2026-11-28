@@ -1,0 +1,58 @@
+# Dependencies
+node_modules/
+
+# Expo & Metro
+.expo/
+dist/
+dist-tests/
+web-build/
+.metro-health-check*
+npm-debug.*
+
+# Native projects
+android/
+ios/
+
+# Environment Variables & Secrets (CRITICAL SECURITY)
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+keystore.properties
+android/keystore.properties
+*.crt
+*.mobileprovision
+*.orig.*
+
+# System & OS
+.DS_Store
+Thumbs.db
+
+# Test & Debug Reports
+test-results/
+coverage/
+*.log
+
+# Local UI Backups
+_backup_ui_*/
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Rust build artifacts
+rust/target/
+rust-core/target/
+
+# AI Agent, Founder Notes & Local Workspace Metadata (exclude from app repo)
+.agents/
+.claude/
+.gemini/
+founder/

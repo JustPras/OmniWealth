@@ -1,0 +1,85 @@
+name: Build Native Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Build True Native APK (Hermes + New Arch)
+    runs-on: ubuntu-latest
+
+    env:
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      JAVA_HOME: /usr/lib/jvm/temurin-17-amd64
+
+    steps:
+      - name: 1. Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 2. Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: 3. Setup Java JDK 17 (Temurin)
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 4. Setup Gradle & Cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 5. Install Node Dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: 6. Expo Prebuild Android (Generate True Native Android Project)
+        run: npx expo prebuild --platform android --no-install
+        env:
+          EXPO_NO_TELEMETRY: 1
+
+      - name: 7. Decode Private Release Keystore
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          OMNIWEALTH_UPLOAD_STORE_PASSWORD: ${{ secrets.OMNIWEALTH_UPLOAD_STORE_PASSWORD }}
+          OMNIWEALTH_UPLOAD_KEY_ALIAS: ${{ secrets.OMNIWEALTH_UPLOAD_KEY_ALIAS }}
+          OMNIWEALTH_UPLOAD_KEY_PASSWORD: ${{ secrets.OMNIWEALTH_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$OMNIWEALTH_UPLOAD_STORE_PASSWORD" ] || [ -z "$OMNIWEALTH_UPLOAD_KEY_ALIAS" ] || [ -z "$OMNIWEALTH_UPLOAD_KEY_PASSWORD" ]; then
+            echo "::error::Release signing secrets missing (ANDROID_KEYSTORE_BASE64, OMNIWEALTH_UPLOAD_STORE_PASSWORD, OMNIWEALTH_UPLOAD_KEY_ALIAS, OMNIWEALTH_UPLOAD_KEY_PASSWORD). Refusing to build with debug.keystore."
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/omniwealth-release.keystore
+
+      - name: 8. Make gradlew executable
+        working-directory: android
+        run: chmod +x gradlew
+
+      - name: 9. Build Signed Standalone Release APK with Embedded JS Bundle
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+        env:
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx4g"
+          OMNIWEALTH_UPLOAD_STORE_FILE: omniwealth-release.keystore
+          OMNIWEALTH_UPLOAD_STORE_PASSWORD: ${{ secrets.OMNIWEALTH_UPLOAD_STORE_PASSWORD }}
+          OMNIWEALTH_UPLOAD_KEY_ALIAS: ${{ secrets.OMNIWEALTH_UPLOAD_KEY_ALIAS }}
+          OMNIWEALTH_UPLOAD_KEY_PASSWORD: ${{ secrets.OMNIWEALTH_UPLOAD_KEY_PASSWORD }}
+
+      - name: 10. Generate APK SHA-256 Checksum
+        run: sha256sum android/app/build/outputs/apk/release/app-release.apk > android/app/build/outputs/apk/release/app-release.apk.sha256
+
+      - name: 11. Upload Signed Release APK & Checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: OmniWealth-TrueNative-Android-APK
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/apk/release/app-release.apk.sha256
+          if-no-files-found: error
