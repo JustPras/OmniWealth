@@ -209,7 +209,9 @@ export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     (origin?: ThemeTransitionOrigin) => {
       const next: ThemeMode = resolvedIsDark ? 'light' : 'dark';
       const applyNext = () => {
-        setThemeModeState(next);
+        React.startTransition(() => {
+          setThemeModeState(next);
+        });
         AsyncStorage.setItem(THEME_STORAGE_KEY, next).catch(() => {});
       };
 
@@ -219,6 +221,7 @@ export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
 
       if (origin && Platform.OS !== 'web') {
+        if (pendingNativeTransition) return;
         const id = ++transitionIdRef.current;
         setPendingNativeTransition({
           key: id,
@@ -232,7 +235,7 @@ export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       applyNext();
     },
-    [resolvedIsDark]
+    [resolvedIsDark, pendingNativeTransition]
   );
 
   const theme = resolvedIsDark ? themes.dark : themes.light;

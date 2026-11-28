@@ -38,6 +38,44 @@ export const HeaderBar: React.FC = () => {
   } = useWealth();
 
   const spinAnim = useRef(new Animated.Value(0)).current;
+  const themeIconSpin = useRef(new Animated.Value(0)).current;
+  const themeIconScale = useRef(new Animated.Value(1)).current;
+  const themeDidMountRef = useRef(false);
+
+  useEffect(() => {
+    if (!themeDidMountRef.current) {
+      themeDidMountRef.current = true;
+      return;
+    }
+    themeIconSpin.setValue(-1);
+    Animated.parallel([
+      Animated.sequence([
+        Animated.timing(themeIconScale, {
+          toValue: 0.78,
+          duration: 95,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.spring(themeIconScale, {
+          toValue: 1,
+          friction: 5,
+          tension: 165,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.spring(themeIconSpin, {
+        toValue: 0,
+        friction: 6,
+        tension: 140,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [isDark, themeIconScale, themeIconSpin]);
+
+  const themeRotate = themeIconSpin.interpolate({
+    inputRange: [-1, 0],
+    outputRange: ['-40deg', '0deg'],
+  });
 
   useEffect(() => {
     if (isRefreshing) {
@@ -134,11 +172,13 @@ export const HeaderBar: React.FC = () => {
               accessibilityRole="button"
               style={styles.iconBtn}
             >
-              <Icon
-                name={isDark ? 'Sun' : 'Moon'}
-                size={16}
-                color={theme.text}
-              />
+              <Animated.View style={{ transform: [{ scale: themeIconScale }, { rotate: themeRotate }] }}>
+                <Icon
+                  name={isDark ? 'Sun' : 'Moon'}
+                  size={16}
+                  color={theme.text}
+                />
+              </Animated.View>
             </Pressable>
 
             <Pressable
