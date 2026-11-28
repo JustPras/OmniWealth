@@ -51,11 +51,24 @@ jobs:
           OMNIWEALTH_UPLOAD_KEY_ALIAS: ${{ secrets.OMNIWEALTH_UPLOAD_KEY_ALIAS }}
           OMNIWEALTH_UPLOAD_KEY_PASSWORD: ${{ secrets.OMNIWEALTH_UPLOAD_KEY_PASSWORD }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$OMNIWEALTH_UPLOAD_STORE_PASSWORD" ] || [ -z "$OMNIWEALTH_UPLOAD_KEY_ALIAS" ] || [ -z "$OMNIWEALTH_UPLOAD_KEY_PASSWORD" ]; then
-            echo "::error::Release signing secrets missing (ANDROID_KEYSTORE_BASE64, OMNIWEALTH_UPLOAD_STORE_PASSWORD, OMNIWEALTH_UPLOAD_KEY_ALIAS, OMNIWEALTH_UPLOAD_KEY_PASSWORD). Refusing to build with debug.keystore."
+          missing=""
+          [ -z "$ANDROID_KEYSTORE_BASE64" ] && missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -z "$OMNIWEALTH_UPLOAD_STORE_PASSWORD" ] && missing="$missing OMNIWEALTH_UPLOAD_STORE_PASSWORD"
+          [ -z "$OMNIWEALTH_UPLOAD_KEY_ALIAS" ] && missing="$missing OMNIWEALTH_UPLOAD_KEY_ALIAS"
+          [ -z "$OMNIWEALTH_UPLOAD_KEY_PASSWORD" ] && missing="$missing OMNIWEALTH_UPLOAD_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Release signing secrets missing:$missing"
             exit 1
           fi
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/omniwealth-release.keystore
+          CLEAN_B64=$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]')
+          if ! printf '%s' "$CLEAN_B64" | base64 --decode > android/app/omniwealth-release.keystore; then
+            echo "::error::Failed to decode ANDROID_KEYSTORE_BASE64 (length=${#CLEAN_B64}). Ensure the entire Base64 string from omniwealth-release.base64.txt was pasted cleanly."
+            exit 1
+          fi
+          if ! keytool -list -keystore android/app/omniwealth-release.keystore -storepass "$OMNIWEALTH_UPLOAD_STORE_PASSWORD" -alias "$OMNIWEALTH_UPLOAD_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Decoded keystore verification failed. Check OMNIWEALTH_UPLOAD_STORE_PASSWORD and OMNIWEALTH_UPLOAD_KEY_ALIAS."
+            exit 1
+          fi
 
       - name: 8. Make gradlew executable
         working-directory: android
