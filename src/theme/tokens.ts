@@ -182,6 +182,7 @@ export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [pendingNativeTransition, setPendingNativeTransition] =
     useState<PendingNativeThemeTransition | null>(null);
   const transitionIdRef = useRef(0);
+  const transitionActiveRef = useRef(false);
 
   useEffect(() => {
     AsyncStorage.getItem(THEME_STORAGE_KEY)
@@ -199,6 +200,7 @@ export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const completeNativeTransition = useCallback(() => {
+    transitionActiveRef.current = false;
     setPendingNativeTransition(null);
   }, []);
 
@@ -209,9 +211,7 @@ export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     (origin?: ThemeTransitionOrigin) => {
       const next: ThemeMode = resolvedIsDark ? 'light' : 'dark';
       const applyNext = () => {
-        React.startTransition(() => {
-          setThemeModeState(next);
-        });
+        setThemeModeState(next);
         AsyncStorage.setItem(THEME_STORAGE_KEY, next).catch(() => {});
       };
 
@@ -221,21 +221,25 @@ export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
 
       if (origin && Platform.OS !== 'web') {
-        if (pendingNativeTransition) return;
+        if (transitionActiveRef.current) return;
+        transitionActiveRef.current = true;
         const id = ++transitionIdRef.current;
         setPendingNativeTransition({
           key: id,
           origin,
           targetCanvas: next === 'dark' ? themes.dark.canvas : themes.light.canvas,
           onApplyTheme: applyNext,
-          onDone: () => setPendingNativeTransition(null),
+          onDone: () => {
+            transitionActiveRef.current = false;
+            setPendingNativeTransition(null);
+          },
         });
         return;
       }
 
       applyNext();
     },
-    [resolvedIsDark, pendingNativeTransition]
+    [resolvedIsDark]
   );
 
   const theme = resolvedIsDark ? themes.dark : themes.light;

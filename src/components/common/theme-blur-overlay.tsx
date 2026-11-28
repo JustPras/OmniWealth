@@ -19,16 +19,19 @@ export const ThemeBlurOverlay: React.FC = () => {
   const scaleAnim = useRef(new Animated.Value(0.15)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
   const committedRef = useRef(false);
+  const dimensionsRef = useRef({ width, height });
+  dimensionsRef.current = { width, height };
 
   useEffect(() => {
     if (!pendingNativeTransition) return;
 
     const { origin, onApplyTheme, onDone } = pendingNativeTransition;
+    const { width: winW, height: winH } = dimensionsRef.current;
     const maxRadius = Math.max(
       Math.hypot(origin.x, origin.y),
-      Math.hypot(width - origin.x, origin.y),
-      Math.hypot(origin.x, height - origin.y),
-      Math.hypot(width - origin.x, height - origin.y)
+      Math.hypot(winW - origin.x, origin.y),
+      Math.hypot(origin.x, winH - origin.y),
+      Math.hypot(winW - origin.x, winH - origin.y)
     );
     const startScale = Math.max(0.12, 36 / BASE_SVG_SIZE);
     const targetScale = Math.max(1.5, (maxRadius * 2.45) / BASE_SVG_SIZE);
@@ -58,9 +61,9 @@ export const ThemeBlurOverlay: React.FC = () => {
           easing: Easing.out(Easing.quad),
           useNativeDriver: true,
         }),
-        Animated.delay(115),
         Animated.timing(opacityAnim, {
           toValue: 0,
+          delay: 115,
           duration: 255,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
@@ -84,7 +87,7 @@ export const ThemeBlurOverlay: React.FC = () => {
       clearTimeout(commitTimer);
       anim.stop();
     };
-  }, [pendingNativeTransition, width, height, scaleAnim, opacityAnim, completeNativeTransition]);
+  }, [pendingNativeTransition, scaleAnim, opacityAnim, completeNativeTransition]);
 
   if (!pendingNativeTransition) {
     return null;
@@ -103,8 +106,7 @@ export const ThemeBlurOverlay: React.FC = () => {
       ]}
     >
       <Animated.View
-        renderToHardwareTextureAndroid
-        shouldRasterizeIOS
+        collapsable={false}
         style={{
           position: 'absolute',
           left: origin.x - BASE_SVG_SIZE / 2,
