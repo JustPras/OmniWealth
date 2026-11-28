@@ -129,7 +129,7 @@ dependencies = [
 
 [[package]]
 name = "omniwealth-cli"
-version = "2.0.0"
+version = "1.0.0"
 dependencies = [
  "omniwealth-core",
  "serde_json",
@@ -137,7 +137,7 @@ dependencies = [
 
 [[package]]
 name = "omniwealth-core"
-version = "2.0.0"
+version = "1.0.0"
 dependencies = [
  "bs58",
  "flate2",
@@ -149,14 +149,14 @@ dependencies = [
 
 [[package]]
 name = "omniwealth-ffi"
-version = "2.0.0"
+version = "1.0.0"
 dependencies = [
  "omniwealth-core",
 ]
 
 [[package]]
 name = "omniwealth-wasm"
-version = "2.0.0"
+version = "1.0.0"
 dependencies = [
  "omniwealth-core",
  "serde",

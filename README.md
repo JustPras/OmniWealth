@@ -1,4 +1,4 @@
-# 💎 OmniWealth (v2.0)
+# 💎 OmniWealth (v1.0)
 ### *Personal Multi-Asset Wealth & True Net Worth Intelligence*
 
 [![Build Native Android APK](https://github.com/JustPras/omniwealth/actions/workflows/build-native-apk.yml/badge.svg)](https://github.com/JustPras/omniwealth/actions/workflows/build-native-apk.yml)
@@ -95,7 +95,7 @@ Indikator animasi loading OmniWealth dirancang dengan transisi kurva matematika 
 ## 🛠️ Arsitektur & Teknologi
 
 ```
-omniwealth-v2/
+omniwealth/
 ├── app/                           # File-based Navigation (Expo Router v4)
 │   ├── _layout.tsx                # Root layout, theme controller & ambient background
 │   └── (tabs)/                    # Floating bottom navigation tabs

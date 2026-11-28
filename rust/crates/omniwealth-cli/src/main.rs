@@ -79,5 +79,5 @@ fn main() {
         return;
     }
 
-    println!("omniwealth-cli v2.0.0 — usage: omniwealth-cli --bench | omniwealth-cli --op <name>");
+    println!("omniwealth-cli v1.0.0 — usage: omniwealth-cli --bench | omniwealth-cli --op <name>");
 }

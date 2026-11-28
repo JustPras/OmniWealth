@@ -8,12 +8,12 @@ members = [
 ]
 
 [workspace.package]
-version = "2.0.0"
+version = "1.0.0"
 edition = "2021"
 license = "AGPL-3.0-only"
-repository = "https://github.com/JustPras/omniwealth"
+repository = "https://github.com/JustPras/OmniWealth"
 authors = ["OmniWealth Engineering"]
-description = "Safe Rust financial computation, parsing, reconciliation, and crypto engine for OmniWealth v2"
+description = "Safe Rust financial computation, parsing, reconciliation, and crypto engine for OmniWealth"
 
 [workspace.dependencies]
 bs58 = "0.5.1"

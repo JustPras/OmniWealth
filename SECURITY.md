@@ -1,6 +1,6 @@
-# Kebijakan Keamanan & Audit Privasi — OmniWealth v2.0
+# Kebijakan Keamanan & Audit Privasi — OmniWealth v1.0
 
-OmniWealth v2.0 berlisensi **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** agar seluruh kode aplikasi mobile, web, mesin Rust, dan fungsi edge dapat diaudit secara terbuka oleh siapa saja.
+OmniWealth v1.0 berlisensi **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** agar seluruh kode aplikasi mobile, web, mesin Rust, dan fungsi edge dapat diaudit secara terbuka oleh siapa saja.
 
 ---
 

@@ -3,7 +3,7 @@ name = "omniwealth-wasm"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Zero-CLI linear-memory WebAssembly bridge for OmniWealth v2"
+description = "Zero-CLI linear-memory WebAssembly bridge for OmniWealth"
 
 [lib]
 crate-type = ["cdylib"]
