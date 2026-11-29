@@ -1,199 +1,158 @@
-# 💎 OmniWealth
-
-### Personal Multi-Asset Wealth & True Net Worth Intelligence
+# OmniWealth (v1.0)
+### *Personal Multi-Asset Wealth & True Net Worth Intelligence*
 
 [![Build Native Android APK](https://github.com/JustPras/OmniWealth/actions/workflows/build-native-apk.yml/badge.svg)](https://github.com/JustPras/OmniWealth/actions/workflows/build-native-apk.yml)
-[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Web-0284C7.svg)](https://github.com/JustPras/OmniWealth)
+[![JS/TS Tests](https://img.shields.io/badge/JS%2FTS%20Tests-53%2F53%20Passed-248A3D.svg)](https://github.com/JustPras/OmniWealth)
+[![Rust Core](https://img.shields.io/badge/Rust%20Core-15%2F15%20%7C%200%20Unsafe-007AFF.svg)](rust/Cargo.toml)
+[![Security Audited](https://img.shields.io/badge/Security-Local--First%20%7C%20Audited-248A3D.svg)](SECURITY.md)
+[![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B%20%7C%20Web-007AFF.svg)](https://omniwealth-psi.vercel.app)
 [![React Native](https://img.shields.io/badge/React%20Native-0.76.9-61DAFB.svg?logo=react&logoColor=white)](https://reactnative.dev/)
 [![Expo](https://img.shields.io/badge/Expo-SDK%2052-000020.svg?logo=expo&logoColor=white)](https://expo.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![License](https://img.shields.io/badge/License-AGPL--3.0-2563EB.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-AGPL--3.0-007AFF.svg)](LICENSE)
+
+---
 
 <p align="center">
-  <img src="./assets/icon.png" width="120" height="120" alt="OmniWealth icon" />
+  <img src="./assets/logo-transparent.png" width="128" height="128" alt="OmniWealth Logo" />
 </p>
 
-OmniWealth is a personal net-worth tracker that unifies bank accounts, e-wallets, Indonesian stocks (IDX) and brokerage cash (RDN), crypto assets, and liabilities in a single balance sheet — wrapped in a *Warm Titanium & Champagne Liquid Glass* interface, with an on-device AI transaction parser and a broker PDF statement reader.
+<p align="center">
+  <b>Aplikasi pelacak kekayaan bersih (True Net Worth) multi-aset lokal-pertama untuk Android &amp; Web.</b><br/>
+  Menyatukan kas perbankan nasional, e-wallet, saham BEI (IDX) dalam satuan lot, dompet kripto multi-chain <i>read-only</i>, dan liabilitas dalam antarmuka <b>Apple Liquid Glass</b> dengan mesin inti <b>Rust</b> (<code>#![forbid(unsafe_code)]</code>).
+</p>
 
-```
-True Net Worth = Total Assets (Cash + Stocks + Crypto) − Total Liabilities (Bills + Loans)
-```
+<p align="center">
+  $$\mathbf{True\ Net\ Worth} = \mathbf{Total\ Aset}\ (\text{Kas} + \text{Saham BEI} + \text{Kripto}) - \mathbf{Total\ Liabilitas}\ (\text{Tagihan} + \text{Utang})$$
+</p>
 
----
-
-## ✨ Features
-
-OmniWealth is organized around four financial pillars.
-
-### 1. 🏛️ Liquid Cash — Banks & E-Wallets
-- **Unified multi-account view:** Indonesian banks (BCA, Mandiri, BRI, BNI, Bank Jago) and e-wallets (GoPay, OVO, DANA, ShopeePay).
-- **AI transaction parser (Gemini Flash + regex fallback):** instantly extracts transactions from bank SMS/push notifications or pasted QRIS mutation text — no manual entry.
-- **Smart internal-transfer detection:** automatically links transfers between your own accounts so balances are never double-counted.
-
-### 2. 📈 Capital Markets — IDX Stocks & RDN
-- **Full IDX coverage:** every listed issuer (`BBCA.JK`, `BMRI.JK`, `TLKM.JK`, …) tracked in **lots** (1 lot = 100 shares).
-- **Derivative normalization:** automatic detection of warrants (`-W`, `-W2`) and rights issues (`-R`) with accurate average-buy-price recalculation.
-- **In-memory PDF statement parser:** reads official broker *Trade Confirmation* and *Statement of Account* PDFs (Stockbit, IPOT, Ajaib, Mirae) entirely on-device, with FlateDecode stream decompression.
-- **RDN cash automation:** stock purchases deduct brokerage cash (RDN) automatically; sales and cash dividends credit it back.
-
-### 3. 🌐 Web3 & Crypto Assets
-- **Read-only, non-custodial multi-chain scanner:** paste a public address and OmniWealth reads balances over public RPCs — no private keys or seed phrases, ever.
-- **Chains supported:** Ethereum, BSC, Polygon, Arbitrum, and Base (native + ERC-20), plus Solana (SOL + SPL tokens) and Bitcoin.
-- **Automatic network detection** from the address format, smart batch extraction of multiple addresses from free text, and real-time IDR/USD valuation with offline fallback.
-
-### 4. 💳 Liabilities & Debt Management
-- **Complete obligation tracking:** credit cards, paylater installments, and loans/mortgages.
-- **Credit Utilization Ratio (CUR):** early warning when usage exceeds the healthy 30% threshold.
-- **Due-date alerts** and **atomic repayment:** paying a bill deducts the source cash account and reduces the outstanding principal in one consistent step.
+> **Situs Showcase & Unduh APK:** [https://omniwealth-psi.vercel.app](https://omniwealth-psi.vercel.app)
 
 ---
 
-## 🎨 Design System — Warm Titanium & Champagne Liquid Glass
+## Desain Sistem: Apple Liquid Glass & Grouped Surfaces
 
-Inspired by Swiss private banking and bullion vaults. Full specification in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+OmniWealth mengikuti spesifikasi di [`DESIGN.md`](DESIGN.md) dan [`src/theme/tokens.ts`](src/theme/tokens.ts) — bersih, fokus pada keterbacaan angka finansial, dan otomatis menyesuaikan mode **Terang** dan **Gelap OLED**:
 
-| Token | Specification | Usage |
-|---|---|---|
-| Canvas / Background | `#0A0A09` (Warm Carbon OLED) | Charcoal-black canvas with a warm tone; OLED-friendly, low eye strain |
-| Titanium Spectrum | `#F5F3EF` / `#A39E93` | Brushed natural-titanium accents for typography, labels, iconography |
-| Champagne Bullion Gold | `#D4AF37` / `#F2CA50` | Primary jewel color: hero net worth, accents, badges, highlights |
-| Asymmetric Specular Rim | 1px top-left specular border | Crystal reflection line, `rgba(212,175,55,0.22)` |
-| Quartz & Bullion Glass | `.quartz-card` / `.hero-bullion-card` | Glass cards on `#131311` with asymmetric borders and optical blur |
-| Typography | Plus Jakarta Sans & JetBrains Mono | Modern sans paired with tabular-nums monospace for figures |
-| Motion | Fluid Circular Arc Draw-on | Loading choreography: 360° gold donut sweep, symmetrical titanium outer arcs, breathing champagne aura glow |
-| Brand Mark | *Bullion Nexus* | Pure vector mark in gold & titanium, no solid box |
-
----
-
-## 🛡️ Security & Privacy
-
-> [!IMPORTANT]
-> OmniWealth is built on **Zero Telemetry** and **Local-First Privacy** principles.
-
-- **Zero client secrets:** the Gemini API key is never bundled into the client. All AI inference is proxied through a Supabase Edge Function (`supabase/functions/gemini-proxy`).
-- **Encryption at rest:** accounts, transactions, holdings, and liabilities are encrypted locally before being written to `AsyncStorage` (HMAC-SHA256 CTR keystream, encrypt-then-MAC, CSPRNG IVs).
-- **Hardware-backed master key:** encryption keys and sync tokens live in the device enclave via `expo-secure-store` (iOS Keychain / Android KeyStore).
-- **Native notification auto-sync:** a built-in Android `NotificationListenerService` works 100% on-device (no MacroDroid), and local deep links are protected by secret tokens, single-use nonces, and a 5-minute expiry (anti-replay).
-- **Multi-RPC failover:** Web3 balance reads run against clusters of mirrored public nodes with automatic failover on rate limits or timeouts.
-- **One-tap Privacy Shield:** instantly masks every figure on screen (`Rp ••••••••`) for use in public spaces.
-
-See [SECURITY.md](SECURITY.md) for the full privacy architecture, outbound-network transparency, and vulnerability reporting.
+| Token Desain | Mode Terang (`light`) | Mode Gelap (`dark`) | Penerapan |
+|---|---|---|---|
+| **Canvas** | `#F2F2F7` | `#000000` (OLED) | Latar utama grouped surface yang tenang |
+| **Kartu Konten (`card`)** | `#FFFFFF` | `#1C1C1E` | Kartu solid bermargin lega tanpa noise visual |
+| **Permukaan Bertingkat (`cardElevated`)** | `#F2F2F7` | `#2C2C2E` | Inset list, sub-baris mutasi, dan sheet modal |
+| **Aksen Interaksi (`tint`)** | `#007AFF` | `#0A84FF` | Warna tunggal untuk tombol utama, tab aktif, grafik & titik `Live` |
+| **Semantik Kenaikan / Penurunan** | `#248A3D` / `#D70015` | `#30D158` / `#FF453A` | Status profit/utilisasi & liabilitas dengan angka `tabular-nums` |
+| **Lapisan Kaca (`glass`)** | `rgba(250,250,252,0.78)` | `rgba(30,30,32,0.78)` | Kapsul navigasi bawah melayang (*floating dock*) & toolbar header |
+| **Logo & Transisi Tema** | Style #2 Ring Sweep + Blur-Circle | Style #2 Ring Sweep + Blur-Circle | Animasi busur melingkar SVG dan transisi tema 60fps native driver |
 
 ---
 
-## 🛠️ Tech Stack
+## Fitur Utama (4 Pilar Finansial)
 
-- **Framework:** React Native 0.76.9 + Expo SDK 52 (Hermes, New Architecture)
-- **Routing:** Expo Router v4 (file-based)
-- **Language:** TypeScript 5.7 (strict)
-- **Styling:** custom Liquid Glass engine + `expo-blur`
-- **Storage:** `AsyncStorage` (encrypted, offline-first) + `expo-secure-store` (hardware enclave)
-- **Backend (optional):** Supabase Edge Functions — Gemini proxy only; the app runs fully offline without any API key
+### 1. Kas Perbankan, E-Wallet & Transfer Internal
+- **Multi-Akun Terpadu:** Kelola rekening bank nasional (BCA, Mandiri, BRImo, BNI, Bank Jago) serta e-wallet (GoPay, OVO, DANA, ShopeePay).
+- **Native Notification Auto-Sync (On-Device):** Menggunakan `NotificationListenerService` bawaan Android (`OmniNotificationListenerService.kt`) dengan 1-klik izin notifikasi untuk bank/e-wallet terpilih — tanpa aplikasi perantara seperti MacroDroid dan **tanpa izin SMS**.
+- **Anti Pencatatan Ganda:** Mengenali transfer antar rekening pribadi (two-leg match) beserta selisih biaya admin BI-FAST secara otomatis.
 
-### Project Structure
+### 2. Pasar Modal & Saham BEI (IDX)
+- **Dukungan Penuh Ekosistem BEI:** Ticker `.JK` dalam satuan **Lot** (`1 Lot = 100 lembar`), lengkap dengan normalisasi **Waran** (`-W`, `-W2`) dan **Right Issue** (`-R`).
+- **Pembaca PDF Statement Lokal:** Mengekstrak PDF *Trade Confirmation* dan *Statement of Account* sekuritas langsung di memori perangkat melalui modul Rust `flate2` / `miniz_oxide` (dekompresi *FlateDecode*) dan rekonsiliasi saldo RDN otomatis.
 
-```
-omniwealth/
-├── app/                            # Expo Router v4 navigation
-│   ├── _layout.tsx                 # Root layout, theme controller, ambient background
-│   └── (tabs)/                     # Floating capsule bottom bar
-│       ├── index.tsx               # Overview dashboard (hero net-worth card, bento grid)
-│       ├── accounts.tsx            # Bank cash & AI transaction parsing
-│       ├── portfolio.tsx           # IDX stocks, RDN & crypto
-│       └── sync.tsx                # Statement ingestion dropzones
+### 3. Web3 & Dompet Kripto (Read-Only)
+- **Tanpa Private Key / Seed Phrase:** Cukup tempel alamat publik EVM (Ethereum & L2), Solana, atau Bitcoin Native.
+- **Multi-RPC Failover & Batch Extract:** Membaca beberapa alamat sekaligus dari teks bebas dengan kluster node publik failover serta konversi ke Rupiah/USD.
+
+### 4. Liabilitas, Tagihan & Mode Privasi
+- **Kontrol Utilisasi Kredit:** Peringatan otomatis saat rasio pemakaian kartu kredit / PayLater melewati batas sehat `30%` dan pengingat tanggal jatuh tempo.
+- **Scrubbing Grafik Hero & Sensor Saldo:** Geser jari pada sparkline kekayaan bersih untuk melihat riwayat historis dengan *haptic feedback*, dan samarkan seluruh nominal (`Rp •••••••`) dengan satu ketukan tombol Sensor.
+
+---
+
+## Keamanan, Privasi & Mesin Rust Lokal
+
+Baca audit teknis dan kebijakan privasi lengkap di [`SECURITY.md`](SECURITY.md):
+- **Zero Telemetry & Offline-First:** Tidak ada server pelacak, tidak ada pendaftaran akun cloud, dan tidak ada kunci API klien tersemat di bundle aplikasi.
+- **Enkripsi At-Rest (`enc:v1:`):** Seluruh akun, mutasi, dan liabilitas dienkripsi sebelum masuk `AsyncStorage` memakai keystream HMAC-SHA256 CTR + Encrypt-then-MAC (`iv` CSPRNG).
+- **Hardware-Backed Key:** Master key disimpan terisolasi di **Android Keystore / iOS Keychain** (`expo-secure-store`), dengan `android:allowBackup="false"`.
+- **Safe Rust Core (`rust/crates/omniwealth-core`):** Dikompilasi dengan `#![forbid(unsafe_code)]`, tanpa `panic!`/`unwrap()` pada API publik, tersedia untuk target **WebAssembly** (`omniwealth-wasm`) dan **Android C-ABI** (`omniwealth-ffi`).
+
+---
+
+## Struktur Proyek
+
+```text
+OmniWealth/
+├── app/                              # File-based Routing (Expo Router v4)
+│   ├── _layout.tsx                   # Root layout,ThemeProvider & ThemeBlurOverlay
+│   └── (tabs)/                       # Kapsul navigasi bawah melayang (Floating Dock)
+│       ├── _layout.tsx               # Bar navigasi kaca & animasi tab
+│       ├── index.tsx                 # Tab 1: Ringkasan & Hero Scrubbable Sparkline
+│       ├── accounts.tsx              # Tab 2: Kas Bank, E-Wallet & Mutasi
+│       ├── portfolio.tsx             # Tab 3: Saham BEI, RDN & Kripto
+│       └── sync.tsx                  # Tab 4: Impor PDF & Auto-Sync Notifikasi
+├── rust/                             # Workspace Rust (#![forbid(unsafe_code)])
+│   └── crates/
+│       ├── omniwealth-core/          # Kriptografi CTR+MAC, parser PDF/mutasi, aritmetika i128
+│       ├── omniwealth-wasm/          # Target WebAssembly untuk Expo Web / Node parity
+│       ├── omniwealth-ffi/           # Target Android C-ABI native library
+│       └── omniwealth-cli/           # CLI & benchmark runner
+├── plugins/                          # Expo Config Plugins
+│   ├── android-notification-sync/    # OmniNotificationListenerService.kt & bridge
+│   ├── withNativeNotificationSync.js # Konfigurasi AndroidManifest NotificationListener
+│   └── withReleaseSigning.js         # Guard release keystore (menolak debug.keystore)
 ├── src/
-│   ├── components/                 # Glass cards, loaders, header, form modals
-│   ├── constants/                  # Demo data fixtures
-│   ├── services/
-│   │   ├── ai-parser.ts            # Gemini Flash OCR + deterministic regex engine
-│   │   ├── gemini-proxy-service.ts # Edge Function client (no key on device)
-│   │   ├── secure-storage-service.ts
-│   │   ├── notification-sync-service.ts
-│   │   ├── crypto-wallet-service.ts  # Multi-chain read-only wallet scanner
-│   │   ├── market-service.ts       # Live tickers & fallback engine
-│   │   ├── storage-service.ts      # Offline-first encrypted storage engine
-│   │   └── rdn-pipeline/           # PDF extraction, reconciliation, warrant handlers
-│   ├── store/wealth-context.tsx    # State management & True Net Worth math
-│   ├── theme/                      # Warm Titanium & Champagne Gold tokens
-│   ├── types/                      # TypeScript definitions
-│   └── utils/                      # Currency formatting, lot math, haptics
-├── assets/                         # App icon, adaptive icon, splash, favicon
-├── supabase/functions/gemini-proxy/
-├── tests/                          # Node.js test suites (11 files)
-├── DESIGN_SYSTEM.md
-└── .github/workflows/              # CI: native Android APK builds
+│   ├── components/                   # HeaderBar, ThemeBlurOverlay, LogoLoader, GlassCard, Modals
+│   ├── services/                     # Crypto wallet, market feed, RDN PDF pipeline, storage encryption
+│   ├── store/                        # WealthProvider & state kalkulasi kekayaan bersih
+│   ├── theme/                        # tokens.ts & colors.ts (Apple Liquid Glass Light/OLED Dark)
+│   └── utils/                        # Formatter Rp/USD, matematika lot, haptic feedback
+├── tests/                            # 53 Node.js unit/parity tests (node:test)
+├── DESIGN.md                         # Panduan sistem desain Liquid Glass x Apple Modern
+├── SECURITY.md                       # Audit keamanan & kebijakan pelaporan kerentanan
+└── .github/workflows/                # CI/CD build APK Android rilis ter-sign
 ```
 
 ---
 
-## 🧪 Testing
+## Menjalankan & Menguji Secara Lokal
 
-The automated suite uses Node's built-in test runner (`node:test` + `node:assert`) — no heavy test framework. Its 11 suites cover, among others:
+### Prasyarat
+- **Node.js** v20+ dan **npm**
+- **Rust toolchain** (`cargo`, opsional jika ingin membangun/menguji crate `rust/`)
 
-- Number parsing (Indonesian & international formats) and bank e-statement reconciliation (BCA, Bank Jago), including corrupted-statement detection
-- Multi-chain address validation (EVM, Solana, Bitcoin) and multi-RPC failover
-- True Net Worth calculation, credit utilization, and due-date alerts
-- Two-legged internal-transfer matching and notification deduplication
-- PDF FlateDecode decompression; warrant/rights average-price recalculation
-- Financial-data encryption/decryption with tamper detection; deep-link anti-replay validation
-
-```bash
-npm test
-```
-
----
-
-## 💻 Getting Started
-
-### Prerequisites
-- [Node.js](https://nodejs.org/) v18, v20, or v22
-- npm or pnpm
-- Expo Go on a phone, or an Android/iOS emulator
-
-### 1. Clone
+### Langkah Setup
 ```bash
 git clone https://github.com/JustPras/OmniWealth.git
 cd OmniWealth
-```
-
-### 2. Environment (optional)
-```bash
-cp .env.example .env
-```
-The app works 100% offline without any API key filled in.
-
-### 3. Install dependencies
-```bash
 npm install --legacy-peer-deps
 ```
 
-### 4. Run
+### Jalankan Aplikasi & Pengujian
 ```bash
-# Web preview in the browser
+# Preview mode Web
 npm run web
 
-# Android (device or emulator)
+# Jalankan pada perangkat/emulator Android (minSdk Android 7.0+ / API 24)
 npm run android
 
-# Test suite
+# Jalankan seluruh 53 test JS/TS & paritas WASM
 npm test
+
+# Jalankan seluruh 15 unit test Rust & Clippy tanpa peringatan
+cargo test --manifest-path rust/Cargo.toml
+cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
 ```
 
 ---
 
-## 📱 Download the Android APK
+## Unduh APK Android
 
-Release APKs are compiled automatically by GitHub Actions:
+- **Lewat Situs Resmi:** Unduh berkas `OmniWealth-v1.0.0-Release.apk` (~85 MB, minimum **Android 7.0+**) beserta checksum `.sha256` di **[omniwealth-psi.vercel.app](https://omniwealth-psi.vercel.app)**.
+- **Lewat GitHub Actions:** Buka tab **[Actions](https://github.com/JustPras/OmniWealth/actions)** → pilih run terbaru **Build Native Android APK** → unduh artifact **`OmniWealth-TrueNative-Android-APK`**.
 
-1. Open the repository's **[Actions](https://github.com/JustPras/OmniWealth/actions)** tab.
-2. Select the latest **Build Native Android APK** run.
-3. Download the **`OmniWealth-TrueNative-Android-APK`** artifact.
-4. Install the `.apk` on your Android device.
+*(Catatan distribusi APK sideload: fitur Auto-Sync notifikasi bawaan mendeklarasikan `BIND_NOTIFICATION_LISTENER_SERVICE` di perangkat lokal; beberapa HP Android dengan Google Play Protect Enhanced Fraud Protection bisa meminta instalasi lewat ADB `adb install` atau distribusi resmi Google Play Console).*
 
 ---
 
-## ⚖️ License
+## Lisensi Open-Source
 
-OmniWealth is open-source software released under the **[GNU AGPL-3.0](LICENSE)**, developed by [@JustPras](https://github.com/JustPras).
-
-All UI code, local cryptography, the native Android notification listener, and the Rust crate are openly auditable in this repository. Contributions are welcome — note that any modification or redistribution (including derived web/server services) must keep the source available under AGPL-3.0.
+Proyek ini berlisensi **[GNU Affero General Public License v3.0 (AGPL-3.0-only)](LICENSE)** oleh **[@JustPras](https://github.com/JustPras)**. Seluruh kode antarmuka, enkripsi, dan mesin Rust terbuka untuk diaudit di repositori ini; baca juga [`SECURITY.md`](SECURITY.md).
