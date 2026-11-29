@@ -14,7 +14,7 @@
 ---
 
 <p align="center">
-  <img src="./assets/logo-transparent.png" width="128" height="128" alt="OmniWealth Logo" />
+  <img src="./assets/adaptive-icon.png" width="128" height="128" alt="OmniWealth Logo" />
 </p>
 
 <p align="center">
