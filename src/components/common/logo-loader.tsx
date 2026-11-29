@@ -100,7 +100,8 @@ export const NexusSweepLogo: React.FC<NexusSweepLogoProps> = ({
       progressAnim.removeListener(listenerId);
       sweepLoop.stop();
     };
-  }, [progressAnim, mode, duration]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progressAnim, mode]);
 
   useEffect(() => {
     if (!spin) {
