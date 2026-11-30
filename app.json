@@ -11,8 +11,6 @@
     "newArchEnabled": true,
     "jsEngine": "hermes",
     "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
       "backgroundColor": "#000000"
     },
     "ios": {
@@ -43,7 +41,8 @@
       "expo-router",
       "expo-secure-store",
       "./plugins/withReleaseSigning.js",
-      "./plugins/withNativeNotificationSync.js"
+      "./plugins/withNativeNotificationSync.js",
+      "./plugins/withCleanNativeSplash.js"
     ]
   }
 }
