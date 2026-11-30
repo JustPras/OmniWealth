@@ -3,6 +3,10 @@ import { useColorScheme, Platform, TextStyle } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from './colors';
 import { runWebBlurCircleTransition, ThemeTransitionOrigin } from './web-blur-transition';
+import {
+  isNativeThemeTransitionSupported,
+  runNativeBlurCircleTransition,
+} from './native-theme-transition';
 
 export type { ThemeTransitionOrigin };
 export { Colors };
@@ -218,6 +222,27 @@ export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (Platform.OS === 'web') {
         const handled = runWebBlurCircleTransition(origin, next === 'dark', applyNext);
         if (handled) return;
+      }
+
+      if (Platform.OS === 'android' && isNativeThemeTransitionSupported()) {
+        if (transitionActiveRef.current) return;
+        transitionActiveRef.current = true;
+        runNativeBlurCircleTransition(origin, applyNext, 750)
+          .then((handled) => {
+            if (!handled) {
+              applyNext();
+              transitionActiveRef.current = false;
+              return;
+            }
+            setTimeout(() => {
+              transitionActiveRef.current = false;
+            }, 780);
+          })
+          .catch(() => {
+            applyNext();
+            transitionActiveRef.current = false;
+          });
+        return;
       }
 
       if (origin && Platform.OS !== 'web') {

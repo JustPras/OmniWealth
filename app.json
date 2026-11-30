@@ -42,7 +42,8 @@
       "expo-secure-store",
       "./plugins/withReleaseSigning.js",
       "./plugins/withNativeNotificationSync.js",
-      "./plugins/withCleanNativeSplash.js"
+      "./plugins/withCleanNativeSplash.js",
+      "./plugins/withNativeThemeTransition.js"
     ]
   }
 }
