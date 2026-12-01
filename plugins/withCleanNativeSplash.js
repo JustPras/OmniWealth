@@ -1,6 +1,12 @@
 const fs = require('fs');
 const path = require('path');
-const { withDangerousMod } = require('expo/config-plugins');
+const {
+  withDangerousMod,
+  withAndroidColors,
+  withAndroidColorsNight,
+  withAndroidStyles,
+  AndroidConfig,
+} = require('expo/config-plugins');
 
 const IC_LAUNCHER_BG_XML = `<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
   <item android:drawable="@color/splashscreen_background"/>
@@ -27,6 +33,46 @@ const VALUES_V31_STYLES_XML = `<resources>
  * so cold start transitions directly into the React Native Ring Sweep SVG animation from 0.
  */
 const withCleanNativeSplash = (config) => {
+  config = withAndroidColors(config, (modConfig) => {
+    modConfig.modResults = AndroidConfig.Colors.assignColorValue(modConfig.modResults, {
+      name: 'splashscreen_background',
+      value: '#F2F2F7',
+    });
+    modConfig.modResults = AndroidConfig.Colors.assignColorValue(modConfig.modResults, {
+      name: 'activityBackground',
+      value: '#F2F2F7',
+    });
+    return modConfig;
+  });
+
+  config = withAndroidColorsNight(config, (modConfig) => {
+    modConfig.modResults = AndroidConfig.Colors.assignColorValue(modConfig.modResults, {
+      name: 'splashscreen_background',
+      value: '#000000',
+    });
+    modConfig.modResults = AndroidConfig.Colors.assignColorValue(modConfig.modResults, {
+      name: 'activityBackground',
+      value: '#000000',
+    });
+    return modConfig;
+  });
+
+  config = withAndroidStyles(config, (modConfig) => {
+    const styles = modConfig.modResults?.resources?.style || [];
+    const appTheme = styles.find((s) => s?.$?.name === 'AppTheme');
+    if (appTheme) {
+      appTheme.$.parent = 'Theme.AppCompat.DayNight.NoActionBar';
+      if (Array.isArray(appTheme.item)) {
+        for (const item of appTheme.item) {
+          if (item?.$?.name === 'android:colorBackground' || item?.$?.name === 'android:statusBarColor') {
+            item._ = '@color/activityBackground';
+          }
+        }
+      }
+    }
+    return modConfig;
+  });
+
   return withDangerousMod(config, [
     'android',
     async (modConfig) => {

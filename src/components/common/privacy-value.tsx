@@ -1,8 +1,9 @@
-import React, { useRef, useEffect } from 'react';
-import { Text, TextStyle, StyleProp, StyleSheet, Animated } from 'react-native';
+import React from 'react';
+import { TextStyle, StyleProp, StyleSheet } from 'react-native';
 import { useWealth } from '../../store/wealth-context';
 import { formatCurrency } from '../../utils/format';
-import { color, useTheme } from '../../theme/tokens';
+import { color, fontSansSemiBold, useTheme } from '../../theme/tokens';
+import { RollingNumber } from './rolling-number';
 
 interface PrivacyValueProps {
   value: number | string;
@@ -12,6 +13,7 @@ interface PrivacyValueProps {
   suffix?: string;
   style?: StyleProp<TextStyle>;
   maskedLength?: number;
+  instant?: boolean;
 }
 
 export const PrivacyValue: React.FC<PrivacyValueProps> = ({
@@ -21,38 +23,24 @@ export const PrivacyValue: React.FC<PrivacyValueProps> = ({
   prefix = '',
   suffix = '',
   style,
-  maskedLength = 8,
+  maskedLength = 4,
+  instant = false,
 }) => {
   const theme = useTheme();
   const { privacyMode, currency, usdRate } = useWealth();
-  const fadeAnim = useRef(new Animated.Value(1)).current;
-
-  // 180ms soft transition when toggling privacy mode or currency mode
-  useEffect(() => {
-    Animated.sequence([
-      Animated.timing(fadeAnim, {
-        toValue: 0.35,
-        duration: 90,
-        useNativeDriver: true,
-      }),
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 90,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [privacyMode, currency, fadeAnim]);
 
   if (privacyMode) {
-    const dots = '••••';
-    const currencyPrefix = currency === 'USD' ? '$' : 'Rp';
+    const stars = '*'.repeat(Math.max(4, maskedLength));
+    const currencyPrefix = currency === 'USD' ? '$' : 'Rp ';
+    const maskedText = isCurrency ? `${currencyPrefix}${stars}` : stars;
     return (
-      <Animated.Text
+      <RollingNumber
+        text={maskedText}
+        instant={instant}
         selectable={false}
-        style={[styles.tabularText, { color: theme.text, opacity: fadeAnim }, style]}
-      >
-        {isCurrency ? `${currencyPrefix} ${dots}` : dots}
-      </Animated.Text>
+        accessibilityLabel="Nominal disensor"
+        style={[styles.tabularText, { color: theme.text }, style]}
+      />
     );
   }
 
@@ -64,19 +52,18 @@ export const PrivacyValue: React.FC<PrivacyValueProps> = ({
   }
 
   return (
-    <Animated.Text
+    <RollingNumber
+      text={`${prefix}${display}${suffix}`}
+      instant={instant}
       selectable
-      style={[styles.tabularText, { color: theme.text, opacity: fadeAnim }, style]}
-    >
-      {prefix}
-      {display}
-      {suffix}
-    </Animated.Text>
+      style={[styles.tabularText, { color: theme.text }, style]}
+    />
   );
 };
 
 const styles = StyleSheet.create({
   tabularText: {
+    fontFamily: fontSansSemiBold,
     fontVariant: ['tabular-nums'],
     color: color.text,
   },

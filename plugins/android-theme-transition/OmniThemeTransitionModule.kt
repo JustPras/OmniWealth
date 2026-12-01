@@ -1,4 +1,4 @@
-package com.omniwealth.nativeapp.theme
+package com.rupya.nativeapp.theme
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter

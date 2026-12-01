@@ -1,4 +1,4 @@
-package com.omniwealth.nativeapp.notification
+package com.rupya.nativeapp.notification
 
 import android.view.View
 import com.facebook.react.ReactPackage

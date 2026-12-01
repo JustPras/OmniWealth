@@ -153,7 +153,7 @@ export const HeaderBar: React.FC = () => {
               ]}
               activeKey={currency}
               onSelect={() => toggleCurrency()}
-              height={28}
+              height={32}
               fontSize={12}
               compact
               style={styles.currencySegment}
@@ -167,7 +167,7 @@ export const HeaderBar: React.FC = () => {
                 const y = ne?.clientY ?? ne?.pageY;
                 toggleTheme(typeof x === 'number' && typeof y === 'number' ? { x, y } : undefined);
               }}
-              hitSlop={6}
+              hitSlop={10}
               accessibilityLabel={isDark ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}
               accessibilityRole="button"
               style={styles.iconBtn}
@@ -187,7 +187,7 @@ export const HeaderBar: React.FC = () => {
                 refreshMarketPrices();
               }}
               disabled={isRefreshing}
-              hitSlop={6}
+              hitSlop={10}
               accessibilityLabel="Segarkan harga pasar"
               accessibilityRole="button"
               style={styles.iconBtn}
@@ -206,7 +206,7 @@ export const HeaderBar: React.FC = () => {
                 triggerHaptic('medium');
                 togglePrivacy();
               }}
-              hitSlop={6}
+              hitSlop={10}
               accessibilityLabel={privacyMode ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
               accessibilityRole="button"
               style={[
@@ -266,9 +266,9 @@ const styles = StyleSheet.create({
     width: 66,
   },
   iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
   },

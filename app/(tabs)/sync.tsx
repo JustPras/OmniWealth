@@ -332,8 +332,8 @@ export default function SyncScreen() {
         {/* 3. FILE / TEXT INPUT AREA */}
         <LiquidSegmentControl<'MANUAL' | 'EMAIL_WEBHOOK'>
           items={[
-            { key: 'MANUAL', label: 'Unggah / Salin Teks' },
-            { key: 'EMAIL_WEBHOOK', label: 'Webhook Email' },
+            { key: 'MANUAL', label: 'Impor PDF / Teks' },
+            { key: 'EMAIL_WEBHOOK', label: 'Simulasi (Lanjutan)' },
           ]}
           activeKey={activeTab}
           onSelect={setActiveTab}

@@ -199,7 +199,7 @@ test('12. Expo Config Plugin Native Notification Listener & Bridge Safe Fallback
   // Verify config plugin injects package & NotificationListenerService idempotently
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const plugin = require('../../../plugins/withNativeNotificationSync.js');
-  const sampleMainApp = `package com.omniwealth.nativeapp
+  const sampleMainApp = `package com.rupya.nativeapp
 
 class MainApplication {
   override fun getPackages(): List<ReactPackage> {

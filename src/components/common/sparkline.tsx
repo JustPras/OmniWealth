@@ -85,19 +85,26 @@ export const Sparkline: React.FC<SparklineProps> = ({
     [data, labels, containerWidth, scrubIndex, onScrub]
   );
 
+  const handleTouchRef = useRef(handleTouch);
+  handleTouchRef.current = handleTouch;
+  const onScrubEndRef = useRef(onScrubEnd);
+  onScrubEndRef.current = onScrubEnd;
+  const interactiveRef = useRef(interactive);
+  interactiveRef.current = interactive;
+
   const panResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => interactive,
-      onMoveShouldSetPanResponder: () => interactive,
-      onPanResponderGrant: (evt) => handleTouch(evt.nativeEvent.locationX),
-      onPanResponderMove: (evt) => handleTouch(evt.nativeEvent.locationX),
+      onStartShouldSetPanResponder: () => interactiveRef.current,
+      onMoveShouldSetPanResponder: () => interactiveRef.current,
+      onPanResponderGrant: (evt) => handleTouchRef.current(evt.nativeEvent.locationX),
+      onPanResponderMove: (evt) => handleTouchRef.current(evt.nativeEvent.locationX),
       onPanResponderRelease: () => {
         setScrubIndex(null);
-        if (onScrubEnd) onScrubEnd();
+        onScrubEndRef.current?.();
       },
       onPanResponderTerminate: () => {
         setScrubIndex(null);
-        if (onScrubEnd) onScrubEnd();
+        onScrubEndRef.current?.();
       },
     })
   ).current;

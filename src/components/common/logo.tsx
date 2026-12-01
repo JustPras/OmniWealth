@@ -26,8 +26,8 @@ export const LogoIcon: React.FC<LogoIconProps> = ({
 
   const isAppIcon = variant === 'app-icon';
 
-  let accentColor = theme.tint;
-  let wingPrimary = theme.text;
+  let accentColor: string = theme.tint;
+  let wingPrimary: string = theme.text;
   let wingSecondary = isDark ? 'rgba(255, 255, 255, 0.85)' : 'rgba(28, 28, 30, 0.82)';
 
   if (variant === 'white' || variant === 'dark' || isAppIcon) {

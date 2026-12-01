@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { withMainApplication, withDangerousMod } = require('expo/config-plugins');
 
-const PACKAGE_IMPORT = 'import com.omniwealth.nativeapp.theme.OmniThemeTransitionPackage';
+const PACKAGE_IMPORT = 'import com.rupya.nativeapp.theme.OmniThemeTransitionPackage';
 const PACKAGE_ADD_LINE = 'packages.add(OmniThemeTransitionPackage())';
 
 function applyThemeTransitionPackage(contents) {
@@ -37,7 +37,7 @@ const withNativeThemeTransition = (config) => {
     'android',
     async (modConfig) => {
       const templateDir = path.join(__dirname, 'android-theme-transition');
-      const packageSegments = (modConfig.android?.package || 'com.omniwealth.nativeapp').split('.');
+      const packageSegments = (modConfig.android?.package || 'com.rupya.nativeapp').split('.');
       const targetDir = path.join(
         modConfig.modRequest.platformProjectRoot,
         'app',

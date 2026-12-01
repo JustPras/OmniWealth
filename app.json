@@ -7,23 +7,33 @@
     "icon": "./assets/icon.png",
     "scheme": "omniwealth",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#000000",
+    "backgroundColor": "#F2F2F7",
     "newArchEnabled": true,
     "jsEngine": "hermes",
     "splash": {
-      "backgroundColor": "#000000"
+      "backgroundColor": "#F2F2F7",
+      "dark": {
+        "backgroundColor": "#000000"
+      }
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.omniwealth.nativeapp"
+      "bundleIdentifier": "com.rupya.nativeapp"
     },
     "android": {
-      "backgroundColor": "#000000",
+      "userInterfaceStyle": "automatic",
+      "backgroundColor": "#F2F2F7",
+      "splash": {
+        "backgroundColor": "#F2F2F7",
+        "dark": {
+          "backgroundColor": "#000000"
+        }
+      },
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#000000"
       },
-      "package": "com.omniwealth.nativeapp",
+      "package": "com.rupya.nativeapp",
       "allowBackup": false,
       "permissions": [
         "VIBRATE"

@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
   AppState,
   Platform,
+  Alert,
 } from 'react-native';
 import { Icon } from '../../src/components/common/icon';
 import { HeaderBar } from '../../src/components/layout/header-bar';
@@ -429,7 +430,23 @@ export default function AccountsScreen() {
                               </Text>
                             </Pressable>
                             <Pressable
-                              onPress={() => deleteCryptoWallet(wallet.id)}
+                              onPress={() => {
+                                const doDelete = () => deleteCryptoWallet(wallet.id);
+                                if (Platform.OS === 'web') {
+                                  if (typeof window !== 'undefined' && window.confirm(`Hapus dompet "${wallet.name}"?`)) {
+                                    doDelete();
+                                  }
+                                  return;
+                                }
+                                Alert.alert(
+                                  'Hapus Dompet Web3?',
+                                  `Dompet "${wallet.name}" dan saldo tokennya akan dihapus dari daftar lokal.`,
+                                  [
+                                    { text: 'Batal', style: 'cancel' },
+                                    { text: 'Hapus', style: 'destructive', onPress: doDelete },
+                                  ]
+                                );
+                              }}
                               hitSlop={6}
                               style={[styles.miniPill, { backgroundColor: theme.lossBg }]}
                             >

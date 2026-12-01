@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { useColorScheme, Platform, TextStyle } from 'react-native';
+import { useColorScheme, Appearance, Platform, TextStyle } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from './colors';
 import { runWebBlurCircleTransition, ThemeTransitionOrigin } from './web-blur-transition';
@@ -28,21 +28,21 @@ export const themes = {
 
     // Hierarchical Labels
     text: '#000000',
-    textMuted: 'rgba(60, 60, 67, 0.60)',
-    textFaint: 'rgba(60, 60, 67, 0.36)',
-    textSecondary: 'rgba(60, 60, 67, 0.60)',
+    textMuted: 'rgba(54, 54, 60, 0.78)',
+    textFaint: 'rgba(60, 60, 67, 0.45)',
+    textSecondary: 'rgba(38, 38, 42, 0.84)',
 
     // Semantic Accent & Status
-    tint: '#007AFF',
-    tintText: '#007AFF',
-    tintSoft: 'rgba(0, 122, 255, 0.12)',
+    tint: '#005FC9',
+    tintText: '#005FC9',
+    tintSoft: 'rgba(0, 95, 201, 0.11)',
     onTint: '#FFFFFF',
-    gain: '#248A3D',
+    gain: '#17692B',
     gainBg: 'rgba(52, 199, 89, 0.14)',
-    loss: '#D70015',
+    loss: '#BA0012',
     lossBg: 'rgba(255, 59, 48, 0.14)',
-    warning: '#B25000',
-    warningBg: 'rgba(255, 149, 0, 0.14)',
+    warning: '#9A4600',
+    warningBg: 'rgba(255, 149, 0, 0.12)',
 
     // Hairline Separators & Segment Tracks
     hairline: 'rgba(60, 60, 67, 0.16)',
@@ -181,6 +181,7 @@ const ThemeContext = createContext<ThemeContextType>({
 
 export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const systemScheme = useColorScheme();
+  const effectiveScheme = systemScheme ?? Appearance.getColorScheme();
   // Follow system appearance by default per Apple HIG dark-mode.md
   const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
   const [pendingNativeTransition, setPendingNativeTransition] =
@@ -209,7 +210,7 @@ export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const resolvedIsDark =
-    themeMode === 'system' ? systemScheme !== 'light' : themeMode === 'dark';
+    themeMode === 'system' ? effectiveScheme !== 'light' : themeMode === 'dark';
 
   const toggleTheme = useCallback(
     (origin?: ThemeTransitionOrigin) => {

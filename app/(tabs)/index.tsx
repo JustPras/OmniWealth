@@ -18,6 +18,7 @@ import { ScreenTransition } from '../../src/components/common/screen-transition'
 import { AmbientBackground } from '../../src/components/common/ambient-background';
 import { Sparkline, ScrubPoint } from '../../src/components/common/sparkline';
 import { PrivacyValue } from '../../src/components/common/privacy-value';
+import { RollingNumber } from '../../src/components/common/rolling-number';
 import { CashMutationModal } from '../../src/components/modals/cash-mutation-modal';
 import { LiabilityService } from '../../src/services/liability-service';
 import { useWealth } from '../../src/store/wealth-context';
@@ -240,6 +241,7 @@ export default function OverviewScreen() {
 
           <PrivacyValue
             value={displayNetWorth}
+            instant={isScrubbing}
             style={[
               styles.heroValueText,
               { color: theme.text, fontSize: isSmall ? 28 : 34 },
@@ -253,14 +255,14 @@ export default function OverviewScreen() {
                 { backgroundColor: isDisplayProfit ? theme.gainBg : theme.lossBg },
               ]}
             >
-              <Text
+              <RollingNumber
+                text={formatChangePercent(displayDeltaPct)}
+                instant={isScrubbing}
                 style={[
                   styles.deltaText,
                   { color: isDisplayProfit ? theme.gain : theme.loss },
                 ]}
-              >
-                {formatChangePercent(displayDeltaPct)}
-              </Text>
+              />
             </View>
             <Text style={[styles.deltaTimeLabel, { color: theme.textMuted }]}>
               {displayDeltaLabel}
@@ -299,11 +301,16 @@ export default function OverviewScreen() {
             labels={activeLabels}
             isPositive={isDisplayProfit}
             height={88}
-            interactive
+            interactive={totalNetWorth > 0}
             onScrub={handleScrub}
             onScrubEnd={handleScrubEnd}
             style={styles.heroChart}
           />
+          {totalGrossAssets === 0 && (
+            <Text style={[styles.emptyChartHint, { color: theme.textMuted }]}>
+              Belum ada riwayat saldo — mulai dari langkah cepat di bawah
+            </Text>
+          )}
 
           {/* Native UISegmentedControl Timeframe Picker */}
           <LiquidSegmentControl<Timeframe>
@@ -423,6 +430,68 @@ export default function OverviewScreen() {
             style={styles.actionBtnFlex}
           />
         </View>
+
+        {/* 2.5. FIRST-RUN ONBOARDING GUIDE (Only when totalGrossAssets === 0) */}
+        {totalGrossAssets === 0 && (
+          <GlassCard level="base" noPadding style={styles.dueAlertCard}>
+            <Pressable
+              onPress={() => {
+                triggerHaptic('selection');
+                router.push('/(tabs)/accounts');
+              }}
+              style={styles.groupedRow}
+            >
+              <View style={styles.rowLeading}>
+                <View style={styles.sfSymbolContainer}>
+                  <Icon name="Landmark" size={18} color={theme.asset.cash} />
+                </View>
+                <View style={styles.rowTextCol}>
+                  <Text style={[styles.rowPrimaryText, { color: theme.text }]}>1. Tambah Rekening Bank / E-Wallet</Text>
+                  <Text style={[styles.rowSecondaryText, { color: theme.textMuted }]}>Catat saldo kas awal atau aktifkan auto-sync</Text>
+                </View>
+              </View>
+              <Icon name="ChevronRight" size={16} color={theme.textFaint} />
+            </Pressable>
+            <View style={[styles.insetSeparator, { backgroundColor: theme.hairline }]} />
+            <Pressable
+              onPress={() => {
+                triggerHaptic('selection');
+                router.push('/(tabs)/portfolio');
+              }}
+              style={styles.groupedRow}
+            >
+              <View style={styles.rowLeading}>
+                <View style={styles.sfSymbolContainer}>
+                  <Icon name="TrendingUp" size={18} color={theme.asset.stock} />
+                </View>
+                <View style={styles.rowTextCol}>
+                  <Text style={[styles.rowPrimaryText, { color: theme.text }]}>2. Catat Saham BEI atau Dompet Web3</Text>
+                  <Text style={[styles.rowSecondaryText, { color: theme.textMuted }]}>Pantau lot saham IDX &amp; saldo kripto read-only</Text>
+                </View>
+              </View>
+              <Icon name="ChevronRight" size={16} color={theme.textFaint} />
+            </Pressable>
+            <View style={[styles.insetSeparator, { backgroundColor: theme.hairline }]} />
+            <Pressable
+              onPress={() => {
+                triggerHaptic('selection');
+                router.push('/(tabs)/sync');
+              }}
+              style={styles.groupedRow}
+            >
+              <View style={styles.rowLeading}>
+                <View style={styles.sfSymbolContainer}>
+                  <Icon name="FileText" size={18} color={theme.gain} />
+                </View>
+                <View style={styles.rowTextCol}>
+                  <Text style={[styles.rowPrimaryText, { color: theme.text }]}>3. Impor PDF Statement Bank / Sekuritas</Text>
+                  <Text style={[styles.rowSecondaryText, { color: theme.textMuted }]}>Diproses 100% lokal di memori HP Anda</Text>
+                </View>
+              </View>
+              <Icon name="ChevronRight" size={16} color={theme.textFaint} />
+            </Pressable>
+          </GlassCard>
+        )}
 
         {/* 3. UPCOMING BILL ALERT (If any real liability due alert exists) */}
         {topDueAlert && (
@@ -679,14 +748,13 @@ export default function OverviewScreen() {
                         value={mover.currentPrice}
                         style={[styles.rowValuePrimary, { color: theme.text }]}
                       />
-                      <Text
+                      <RollingNumber
+                        text={formatChangePercent(mover.change24h)}
                         style={[
                           styles.rowValueSecondary,
                           { color: isUp ? theme.gain : theme.loss, fontWeight: '600' },
                         ]}
-                      >
-                        {formatChangePercent(mover.change24h)}
-                      </Text>
+                      />
                     </View>
                   </Pressable>
                   {!isLast && (
@@ -795,6 +863,11 @@ const styles = StyleSheet.create({
   },
   heroChart: {
     marginTop: 16,
+  },
+  emptyChartHint: {
+    fontSize: 12,
+    marginTop: 6,
+    textAlign: 'center',
   },
   timeframeControl: {
     marginTop: 12,

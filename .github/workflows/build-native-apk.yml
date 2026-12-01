@@ -91,7 +91,7 @@ jobs:
       - name: 11. Upload Signed Release APK & Checksum
         uses: actions/upload-artifact@v4
         with:
-          name: OmniWealth-TrueNative-Android-APK
+          name: Rupya-TrueNative-Android-APK
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             android/app/build/outputs/apk/release/app-release.apk.sha256

@@ -8,6 +8,8 @@ import {
   RefreshControl,
   TextInput,
   useWindowDimensions,
+  Platform,
+  Alert,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Icon } from '../../src/components/common/icon';
@@ -524,7 +526,26 @@ export default function PortfolioScreen() {
                                 {isThisSyncing ? 'Sync...' : 'Segarkan'}
                               </Text>
                             </Pressable>
-                            <Pressable onPress={() => deleteCryptoWallet(wallet.id)} hitSlop={6}>
+                            <Pressable
+                              onPress={() => {
+                                const doDelete = () => deleteCryptoWallet(wallet.id);
+                                if (Platform.OS === 'web') {
+                                  if (typeof window !== 'undefined' && window.confirm(`Hapus dompet "${wallet.name}"?`)) {
+                                    doDelete();
+                                  }
+                                  return;
+                                }
+                                Alert.alert(
+                                  'Hapus Dompet Web3?',
+                                  `Dompet "${wallet.name}" dan saldo tokennya akan dihapus dari daftar lokal.`,
+                                  [
+                                    { text: 'Batal', style: 'cancel' },
+                                    { text: 'Hapus', style: 'destructive', onPress: doDelete },
+                                  ]
+                                );
+                              }}
+                              hitSlop={6}
+                            >
                               <Text style={[styles.walletActionText, { color: theme.loss }]}>Hapus</Text>
                             </Pressable>
                           </View>
@@ -624,15 +645,15 @@ export default function PortfolioScreen() {
                           <View style={styles.expandedGrid}>
                             <View style={styles.expandedCell}>
                               <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Harga Rata-rata</Text>
-                              <Text style={[styles.metricVal, { color: theme.text }]}>{formatIDR(crypto.avgBuyPriceIdr)}</Text>
+                              <Text style={[styles.metricVal, styles.monoText, { color: theme.text }]}>{formatIDR(crypto.avgBuyPriceIdr)}</Text>
                             </View>
                             <View style={styles.expandedCell}>
                               <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Harga Pasar</Text>
-                              <Text style={[styles.metricVal, { color: theme.text }]}>{formatIDR(crypto.currentPriceIdr)}</Text>
+                              <Text style={[styles.metricVal, styles.monoText, { color: theme.text }]}>{formatIDR(crypto.currentPriceIdr)}</Text>
                             </View>
                             <View style={styles.expandedCell}>
                               <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Modal</Text>
-                              <PrivacyValue value={totalCost} style={[styles.metricVal, { color: theme.text }]} />
+                              <PrivacyValue value={totalCost} style={[styles.metricVal, styles.monoText, { color: theme.text }]} />
                             </View>
                           </View>
 

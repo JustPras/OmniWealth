@@ -7,7 +7,7 @@ const {
 } = require('expo/config-plugins');
 
 const SERVICE_CLASS = '.notification.OmniNotificationListenerService';
-const PACKAGE_IMPORT = 'import com.omniwealth.nativeapp.notification.OmniNotificationSyncPackage';
+const PACKAGE_IMPORT = 'import com.rupya.nativeapp.notification.OmniNotificationSyncPackage';
 const PACKAGE_ADD_LINE = 'packages.add(OmniNotificationSyncPackage())';
 
 function applyNotificationSyncPackage(contents) {
@@ -92,7 +92,7 @@ const withNativeNotificationSync = (config) => {
     'android',
     async (modConfig) => {
       const templateDir = path.join(__dirname, 'android-notification-sync');
-      const packageSegments = (modConfig.android?.package || 'com.omniwealth.nativeapp').split('.');
+      const packageSegments = (modConfig.android?.package || 'com.rupya.nativeapp').split('.');
       const targetDir = path.join(
         modConfig.modRequest.platformProjectRoot,
         'app',

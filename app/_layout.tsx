@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, StyleSheet, Animated, Easing, AppState } from 'react-native';
+import { View, StyleSheet, Animated, Easing, AppState, Appearance } from 'react-native';
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { Fraunces_500Medium, Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
@@ -223,7 +223,8 @@ export default function RootLayout() {
   });
 
   if (!fontsLoaded && !fontError) {
-    return <View style={{ flex: 1, backgroundColor: '#000000' }} />;
+    const initialBg = Appearance.getColorScheme() === 'light' ? '#F2F2F7' : '#000000';
+    return <View style={{ flex: 1, backgroundColor: initialBg }} />;
   }
 
   return (
