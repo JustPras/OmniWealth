@@ -25,7 +25,7 @@ import { triggerHaptic } from '../../src/utils/haptics';
 import { AIParserService } from '../../src/services/ai-parser';
 import { PDFExtractorService } from '../../src/services/pdf-extractor';
 import { BankStatementModal } from '../../src/components/modals/bank-statement-modal';
-import { space, radius, font, useTheme } from '../../src/theme/tokens';
+import { space, radius, font, fontDisplay, useTheme } from '../../src/theme/tokens';
 import { IngestionPayload } from '../../src/types/rdn-pipeline';
 
 const SIMULATION_PRESETS = [
@@ -637,9 +637,9 @@ const styles = StyleSheet.create({
     paddingBottom: 112,
   },
   largeTitle: {
-    fontFamily: font.uiBold,
+    fontFamily: fontDisplay,
     fontSize: 34,
-    fontWeight: '700',
+    lineHeight: 38,
     letterSpacing: -0.5,
     marginBottom: 14,
     paddingHorizontal: 2,

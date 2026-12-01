@@ -1,4 +1,4 @@
-# OmniWealth (v1.0)
+# Rupya (v1.0)
 ### *Personal Multi-Asset Wealth & True Net Worth Intelligence*
 
 [![Build Native Android APK](https://github.com/JustPras/OmniWealth/actions/workflows/build-native-apk.yml/badge.svg)](https://github.com/JustPras/OmniWealth/actions/workflows/build-native-apk.yml)
@@ -14,7 +14,7 @@
 ---
 
 <p align="center">
-  <img src="./assets/adaptive-icon.png" width="128" height="128" alt="OmniWealth Logo" />
+  <img src="./assets/adaptive-icon.png" width="128" height="128" alt="Rupya Logo" />
 </p>
 
 <p align="center">
@@ -32,7 +32,7 @@
 
 ## Desain Sistem: Apple Liquid Glass & Grouped Surfaces
 
-OmniWealth mengikuti spesifikasi di [`DESIGN.md`](DESIGN.md) dan [`src/theme/tokens.ts`](src/theme/tokens.ts) — bersih, fokus pada keterbacaan angka finansial, dan otomatis menyesuaikan mode **Terang** dan **Gelap OLED**:
+Rupya mengikuti spesifikasi di [`DESIGN.md`](DESIGN.md) dan [`src/theme/tokens.ts`](src/theme/tokens.ts) — bersih, fokus pada keterbacaan angka finansial, dan otomatis menyesuaikan mode **Terang** dan **Gelap OLED**:
 
 | Token Desain | Mode Terang (`light`) | Mode Gelap (`dark`) | Penerapan |
 |---|---|---|---|

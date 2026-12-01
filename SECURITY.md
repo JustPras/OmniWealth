@@ -1,6 +1,6 @@
-# Kebijakan Keamanan & Audit Privasi — OmniWealth v1.0
+# Kebijakan Keamanan & Audit Privasi — Rupya v1.0
 
-OmniWealth v1.0 berlisensi **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** agar seluruh kode aplikasi mobile, web, mesin Rust, dan fungsi edge dapat diaudit secara terbuka oleh siapa saja.
+Rupya v1.0 berlisensi **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** agar seluruh kode aplikasi mobile, web, mesin Rust, dan fungsi edge dapat diaudit secara terbuka oleh siapa saja.
 
 ---
 
@@ -24,7 +24,7 @@ OmniWealth v1.0 berlisensi **GNU Affero General Public License v3.0 (`AGPL-3.0-o
 
 ## 2. Matriks Transparansi Jaringan Keluar (Outbound Network Calls)
 
-OmniWealth **tidak** menyertakan SDK analitik, crash tracker pihak ketiga, maupun iklan. Koneksi jaringan keluar hanya terjadi untuk fitur berikut:
+Rupya **tidak** menyertakan SDK analitik, crash tracker pihak ketiga, maupun iklan. Koneksi jaringan keluar hanya terjadi untuk fitur berikut:
 
 | Tujuan Endpoint | File Terkait | Data yang Dikirim | Sifat |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ Pemeriksaan dilakukan pada repo lokal:
 - **TypeScript & Bridge Tests:** `npx tsc --noEmit` lolos tanpa error dan `npm test` lolos **53/53**.
 - **Hardening Izin Android:** Menghapus izin legacy `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` dari konfigurasi manifest karena impor dokumen PDF memakai Storage Access Framework.
 - **Hardening Edge Proxy (`gemini-proxy`):** Menambahkan batas ukuran payload dan menghapus kebocoran pesan error mentah (`detail`) pada respons HTTP `502`.
-- **Audit Dependensi (`npm audit --omit=dev`):** Advisories yang muncul (`@expo/cli`, `tar`, `node-forge`, `postcss`, `puppeteer-core` di devDependencies, dan dependensi transitif Expo SDK 52) seluruhnya berasal dari tooling bundler/CLI atau rilis mayor Expo SDK — tidak ada kredensial/backdoor yang disuntikkan di kode aplikasi OmniWealth. Peningkatan Expo SDK mayor dijadwalkan terpisah.
+- **Audit Dependensi (`npm audit --omit=dev`):** Advisories yang muncul (`@expo/cli`, `tar`, `node-forge`, `postcss`, `puppeteer-core` di devDependencies, dan dependensi transitif Expo SDK 52) seluruhnya berasal dari tooling bundler/CLI atau rilis mayor Expo SDK — tidak ada kredensial/backdoor yang disuntikkan di kode aplikasi Rupya. Peningkatan Expo SDK mayor dijadwalkan terpisah.
 
 ---
 

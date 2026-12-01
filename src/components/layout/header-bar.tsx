@@ -15,7 +15,7 @@ import { LogoIcon } from '../common/logo';
 import { LiquidSegmentControl } from '../common/liquid-segment-control';
 import { useWealth } from '../../store/wealth-context';
 import { triggerHaptic } from '../../utils/haptics';
-import { useTheme, useThemeController, isDarkTheme, radius, space, shadow } from '../../theme/tokens';
+import { useTheme, useThemeController, isDarkTheme, radius, space, shadow, fontDisplay } from '../../theme/tokens';
 
 /**
  * Apple HIG Layer 2 Navigation & Functional Toolbar
@@ -108,7 +108,7 @@ export const HeaderBar: React.FC = () => {
         {/* Left: Minimal Brand Mark & Name */}
         <View style={styles.leftBrandGroup}>
           <LogoIcon size={24} variant="adaptive" />
-          <Text style={[styles.brandTitle, { color: theme.text }]}>OmniWealth</Text>
+          <Text style={[styles.brandTitle, { color: theme.text }]}>RUPYA</Text>
         </View>
 
         {/* Right: Floating Liquid Glass Control Pill */}
@@ -245,8 +245,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   brandTitle: {
+    fontFamily: fontDisplay,
     fontSize: 17,
-    fontWeight: '700',
+    lineHeight: 19,
     letterSpacing: -0.3,
   },
   glassToolbarPill: {

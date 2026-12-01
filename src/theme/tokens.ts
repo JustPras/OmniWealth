@@ -420,68 +420,73 @@ export const motion = {
   },
 } as const;
 
+export const fontDisplay = 'Fraunces_600SemiBold';
+export const fontDisplayMedium = 'Fraunces_500Medium';
+export const fontSans = 'PlusJakartaSans_400Regular';
+export const fontSansSemiBold = 'PlusJakartaSans_600SemiBold';
+export const fontSansExtraBold = 'PlusJakartaSans_800ExtraBold';
+export const fontMono = 'SpaceMono_400Regular';
+export const fontMonoBold = 'SpaceMono_700Bold';
+
 export const font = {
-  ui: Platform.select({ ios: 'System', web: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif', default: 'sans-serif' }),
-  uiSemi: Platform.select({ ios: 'System', web: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif', default: 'sans-serif-medium' }),
-  uiBold: Platform.select({ ios: 'System', web: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif', default: 'sans-serif' }),
-  num: Platform.select({ ios: 'System', web: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif', default: 'sans-serif' }),
-  mono: Platform.select({ ios: 'Menlo', web: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', default: 'monospace' }),
+  display: fontDisplay,
+  displayMedium: fontDisplayMedium,
+  ui: fontSans,
+  uiSemi: fontSansSemiBold,
+  uiBold: fontSansSemiBold,
+  num: fontSansExtraBold,
+  mono: fontMono,
+  monoBold: fontMonoBold,
 } as const;
 
 export const fontWeights = {
   ui: '400' as const,
   uiSemi: '600' as const,
-  uiBold: '700' as const,
-  num: '700' as const,
-  extraBold: '700' as const,
+  uiBold: '600' as const,
+  num: '800' as const,
+  extraBold: '800' as const,
 };
 
 // Apple HIG Typography Scale (typography.md › Dynamic Type)
 export const typography: Record<string, TextStyle> = {
   largeTitle: {
-    fontFamily: font.uiBold,
+    fontFamily: fontDisplay,
     fontSize: 34,
-    fontWeight: '700',
+    lineHeight: 38,
     letterSpacing: -0.5,
   },
   heroNetWorth: {
-    fontFamily: font.num,
+    fontFamily: fontSansExtraBold,
     fontSize: 32,
-    fontWeight: '700',
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
   },
   screenTitle: {
-    fontFamily: font.uiSemi,
+    fontFamily: fontDisplayMedium,
     fontSize: 17,
-    fontWeight: '600',
+    lineHeight: 20,
     letterSpacing: -0.2,
   },
   cardTitle: {
-    fontFamily: font.uiSemi,
+    fontFamily: fontSansSemiBold,
     fontSize: 15,
-    fontWeight: '600',
     letterSpacing: -0.2,
   },
   body: {
-    fontFamily: font.ui,
+    fontFamily: fontSans,
     fontSize: 16,
-    fontWeight: '400',
   },
   bodyStrong: {
-    fontFamily: font.num,
+    fontFamily: fontSansSemiBold,
     fontSize: 15,
-    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   captionLabel: {
-    fontFamily: font.uiSemi,
+    fontFamily: fontSansSemiBold,
     fontSize: 13,
-    fontWeight: '600',
   },
   microBadge: {
-    fontFamily: font.uiSemi,
+    fontFamily: fontSansSemiBold,
     fontSize: 12,
-    fontWeight: '600',
   },
 };

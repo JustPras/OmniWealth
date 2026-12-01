@@ -617,7 +617,7 @@ export const CryptoWalletModal: React.FC<CryptoWalletModalProps> = ({ visible, o
                     Non-Custodial & Read-Only
                   </Text>
                   <Text style={[styles.securityDesc, { color: theme.textMuted }]}>
-                    OmniWealth hanya membaca data publik on-chain. Kami tidak pernah meminta,
+                    Rupya hanya membaca data publik on-chain. Kami tidak pernah meminta,
                     menyimpan, atau memerlukan Private Key atau Seed Phrase Anda.
                   </Text>
                 </View>

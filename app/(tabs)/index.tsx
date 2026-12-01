@@ -23,7 +23,7 @@ import { LiabilityService } from '../../src/services/liability-service';
 import { useWealth } from '../../src/store/wealth-context';
 import { formatChangePercent, formatIDR } from '../../src/utils/format';
 import { triggerHaptic } from '../../src/utils/haptics';
-import { space, radius, useTheme, font } from '../../src/theme/tokens';
+import { space, radius, useTheme, font, fontDisplay, fontSans, fontSansSemiBold, fontSansExtraBold } from '../../src/theme/tokens';
 
 type Timeframe = '1H' | '1M' | '1B' | '1T' | 'Semua';
 type AllocationType = 'ALL' | 'CASH' | 'STOCKS' | 'CRYPTO';
@@ -716,9 +716,9 @@ const styles = StyleSheet.create({
     paddingBottom: 112,
   },
   largeTitle: {
-    fontFamily: font.uiBold,
+    fontFamily: fontDisplay,
     fontSize: 34,
-    fontWeight: '700',
+    lineHeight: 38,
     letterSpacing: -0.5,
     marginBottom: 14,
     paddingHorizontal: 2,
@@ -732,8 +732,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   summaryLabel: {
+    fontFamily: fontSans,
     fontSize: 13,
-    fontWeight: '500',
   },
   scrubPill: {
     paddingHorizontal: 8,
@@ -741,11 +741,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   scrubPillText: {
+    fontFamily: fontSansSemiBold,
     fontSize: 12,
-    fontWeight: '600',
   },
   heroValueText: {
-    fontWeight: '700',
+    fontFamily: fontSansExtraBold,
     letterSpacing: -0.6,
     marginTop: 4,
     marginBottom: 8,

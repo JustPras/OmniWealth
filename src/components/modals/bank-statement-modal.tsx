@@ -511,7 +511,7 @@ export const BankStatementModal: React.FC<BankStatementModalProps> = ({
 
                       {/* Account Target Selector */}
                       <Text style={[styles.sectionHeader, { color: theme.text }]}>
-                        Rekening Target di OmniWealth:
+                        Rekening Target di Rupya:
                       </Text>
                       <ScrollView
                         horizontal

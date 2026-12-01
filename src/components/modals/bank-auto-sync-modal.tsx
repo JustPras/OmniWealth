@@ -111,7 +111,7 @@ export const BankAutoSyncModal: React.FC<BankAutoSyncModalProps> = ({
     try {
       await Share.share({
         message: deepLinkGuide.deepLinkTemplate,
-        title: 'Deep Link Template OmniWealth',
+        title: 'Deep Link Template Rupya',
       });
       setCopyFeedback(true);
       setTimeout(() => setCopyFeedback(false), 2500);
@@ -289,10 +289,10 @@ export const BankAutoSyncModal: React.FC<BankAutoSyncModalProps> = ({
                         </Text>
                         <Text style={[styles.nativeStatusDesc, { color: theme.textMuted }]}>
                           {!nativeStatus.supported
-                            ? 'Di APK Android, OmniWealth mendengarkan notifikasi bank langsung on-device tanpa aplikasi tambahan. Gunakan tab Simulasi untuk menguji parser di web.'
+                            ? 'Di APK Android, Rupya mendengarkan notifikasi bank langsung on-device tanpa aplikasi tambahan. Gunakan tab Simulasi untuk menguji parser di web.'
                             : nativeStatus.permissionGranted
                               ? `Akses notifikasi terhubung (${nativeStatus.monitoredPackageCount} paket bank/e-wallet dipantau lokal).`
-                              : 'Cukup 1 ketukan untuk mengizinkan OmniWealth membaca notifikasi mutasi bank langsung di perangkat — tanpa MacroDroid atau server luar.'}
+                              : 'Cukup 1 ketukan untuk mengizinkan Rupya membaca notifikasi mutasi bank langsung di perangkat — tanpa MacroDroid atau server luar.'}
                         </Text>
                       </View>
                     </View>
@@ -405,7 +405,7 @@ export const BankAutoSyncModal: React.FC<BankAutoSyncModalProps> = ({
                     Aplikasi Bank & E-Wallet Dipantau
                   </Text>
                   <Text style={[styles.sectionSubDesc, { color: theme.textMuted }]}>
-                    Pilih institusi yang ingin disinkronisasikan otomatis ke OmniWealth:
+                    Pilih institusi yang ingin disinkronisasikan otomatis ke Rupya:
                   </Text>
 
                   <View style={styles.appsGrid}>
@@ -459,7 +459,7 @@ export const BankAutoSyncModal: React.FC<BankAutoSyncModalProps> = ({
                   >
                     <Icon name="ShieldCheck" size={16} color={theme.gain} />
                     <Text style={[styles.infoBannerText, { color: theme.text }]}>
-                      100% on-device via Android NotificationListenerService. OmniWealth hanya membaca notifikasi dari bank/e-wallet yang Anda centang—tanpa MacroDroid, tanpa root, dan tanpa mengirim teks notifikasi ke server mana pun.
+                      100% on-device via Android NotificationListenerService. Rupya hanya membaca notifikasi dari bank/e-wallet yang Anda centang—tanpa MacroDroid, tanpa root, dan tanpa mengirim teks notifikasi ke server mana pun.
                     </Text>
                   </View>
 

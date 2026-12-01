@@ -1,4 +1,4 @@
-# OmniWealth Signature UI System: "Warm Titanium & Champagne Liquid Glass"
+# Rupya Signature UI System: "Warm Titanium & Champagne Liquid Glass"
 
 ## 1. Core Visual Identity & Anti-Slop Rules
 - **Theme:** Warm Titanium & Champagne Liquid Glass (Private Banking Terminal & Swiss Vault aesthetic).

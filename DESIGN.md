@@ -1,4 +1,4 @@
-# DESIGN.md — OmniWealth (Liquid Glass × Apple Modern)
+# DESIGN.md — Rupya (Liquid Glass × Apple Modern)
 
 Untuk agen (Antigravity, Claude Code, dll.): baca file ini sebelum menulis atau mengubah UI apa pun.
 Stack: Expo SDK 52, React Native 0.76, expo-router 4, `StyleSheet`. Tidak ada Tailwind atau shadcn di proyek ini.

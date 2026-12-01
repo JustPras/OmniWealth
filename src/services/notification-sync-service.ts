@@ -411,8 +411,8 @@ class NotificationSyncServiceImpl {
       title: 'Auto-Sync Native 1-Klik (Langsung di Perangkat)',
       steps: [
         'Ketuk tombol "Aktifkan Akses Notifikasi" di bawah untuk membuka Pengaturan Android.',
-        'Cari "OmniWealth" pada daftar Akses Notifikasi, lalu aktifkan sakelarnya.',
-        'Kembali ke OmniWealth. Mutasi bank & e-wallet pilihan Anda kini otomatis dicatat 100% di perangkat tanpa aplikasi tambahan.',
+        'Cari "Rupya" pada daftar Akses Notifikasi, lalu aktifkan sakelarnya.',
+        'Kembali ke Rupya. Mutasi bank & e-wallet pilihan Anda kini otomatis dicatat 100% di perangkat tanpa aplikasi tambahan.',
       ],
     };
   }

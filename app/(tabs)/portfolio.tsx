@@ -26,7 +26,7 @@ import { useWealth } from '../../src/store/wealth-context';
 import { formatPercent, formatIDR } from '../../src/utils/format';
 import { triggerHaptic } from '../../src/utils/haptics';
 import { StockAsset, CryptoAsset } from '../../src/types';
-import { space, radius, font, useTheme } from '../../src/theme/tokens';
+import { space, radius, font, fontDisplay, fontSansExtraBold, fontMono, useTheme } from '../../src/theme/tokens';
 
 type AssetFilter = 'ALL' | 'STOCKS' | 'CRYPTO';
 type SortMode = 'VALUE' | 'PNL' | 'NAME';
@@ -497,7 +497,7 @@ export default function PortfolioScreen() {
                               {wallet.name}
                             </Text>
                             <Text style={[styles.assetUnit, { color: theme.textMuted }]}>
-                              {CryptoWalletService.truncateAddress(wallet.address, 6, 4)} · {wallet.tokens.length} token
+                              <Text style={styles.monoText}>{CryptoWalletService.truncateAddress(wallet.address, 6, 4)}</Text> · {wallet.tokens.length} token
                             </Text>
                           </View>
                         </View>
@@ -595,7 +595,7 @@ export default function PortfolioScreen() {
                             <Text style={[styles.assetName, { color: theme.text }]} numberOfLines={1}>
                               {crypto.name}
                             </Text>
-                            <Text style={[styles.assetUnit, { color: theme.textMuted }]}>
+                            <Text style={[styles.assetUnit, styles.monoText, { color: theme.textMuted }]}>
                               {crypto.holdings} {crypto.symbol}
                             </Text>
                           </View>
@@ -604,11 +604,12 @@ export default function PortfolioScreen() {
                         <View style={styles.assetRight}>
                           <PrivacyValue
                             value={totalValue}
-                            style={[styles.assetValue, { color: theme.text }]}
+                            style={[styles.assetValue, styles.monoText, { color: theme.text }]}
                           />
                           <Text
                             style={[
                               styles.assetPnl,
+                              styles.monoText,
                               { color: isUp ? theme.gain : theme.loss },
                             ]}
                           >
@@ -702,9 +703,9 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   largeTitle: {
-    fontFamily: font.uiBold,
+    fontFamily: fontDisplay,
     fontSize: 34,
-    fontWeight: '700',
+    lineHeight: 38,
     letterSpacing: -0.5,
   },
   segmentControl: {
@@ -718,7 +719,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   summaryAmount: {
-    fontWeight: '700',
+    fontFamily: fontSansExtraBold,
     letterSpacing: -0.5,
     marginTop: 4,
     marginBottom: 8,
@@ -914,6 +915,10 @@ const styles = StyleSheet.create({
   metricVal: {
     fontSize: 13,
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  monoText: {
+    fontFamily: fontMono,
     fontVariant: ['tabular-nums'],
   },
   separator: {

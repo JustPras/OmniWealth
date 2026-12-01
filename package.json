@@ -17,6 +17,9 @@
     "test": "tsc -p tsconfig.test.json && node --test dist-tests/tests/rdn-pipeline/reconciliation.test.js dist-tests/tests/rdn-pipeline/deduplication.test.js dist-tests/tests/rdn-pipeline/portfolio-recalculation.test.js dist-tests/tests/rdn-pipeline/pdf-extraction.test.js dist-tests/tests/rdn-pipeline/warrant-rights.test.js dist-tests/tests/crypto-wallet/crypto-wallet.test.js dist-tests/tests/notification-sync/notification-sync.test.js dist-tests/tests/notification-sync/internal-transfer.test.js dist-tests/tests/bank-statement/bank-statement.test.js dist-tests/tests/liabilities/liability-management.test.js dist-tests/tests/security/storage-encryption.test.js"
   },
   "dependencies": {
+    "@expo-google-fonts/fraunces": "^0.4.1",
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
+    "@expo-google-fonts/space-mono": "^0.4.2",
     "@expo/metro-runtime": "~4.0.1",
     "@expo/vector-icons": "^14.0.4",
     "@google/generative-ai": "^0.21.0",
@@ -29,6 +32,7 @@
     "expo-constants": "~17.0.0",
     "expo-document-picker": "~13.0.3",
     "expo-file-system": "~18.0.12",
+    "expo-font": "^58.0.12",
     "expo-haptics": "~14.0.1",
     "expo-linear-gradient": "~14.0.2",
     "expo-linking": "~7.0.5",

@@ -31,7 +31,7 @@ import { useWealth } from '../../src/store/wealth-context';
 import { formatIDR, formatDate } from '../../src/utils/format';
 import { triggerHaptic } from '../../src/utils/haptics';
 import { BankMutationResult, Liability } from '../../src/types';
-import { space, radius, useTheme, font } from '../../src/theme/tokens';
+import { space, radius, useTheme, font, fontDisplay, fontSansExtraBold } from '../../src/theme/tokens';
 
 type TxFilter = 'ALL' | 'INCOME' | 'EXPENSE' | 'TRANSFER';
 type CategoryFilter = 'ALL' | 'BANK' | 'RDN' | 'E-WALLET' | 'CRYPTO' | 'LIABILITIES';
@@ -837,9 +837,9 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   largeTitle: {
-    fontFamily: font.uiBold,
+    fontFamily: fontDisplay,
     fontSize: 34,
-    fontWeight: '700',
+    lineHeight: 38,
     letterSpacing: -0.5,
   },
   summaryCard: {
@@ -850,7 +850,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   summaryAmount: {
-    fontWeight: '700',
+    fontFamily: fontSansExtraBold,
     letterSpacing: -0.5,
     marginTop: 4,
     marginBottom: 4,
