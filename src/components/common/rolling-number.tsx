@@ -124,6 +124,20 @@ export const RollingNumber: React.FC<RollingNumberProps> = ({
       ? Math.max(flatStyle.lineHeight, Math.ceil(fontSize * 1.18))
       : Math.ceil(fontSize * 1.24);
 
+  const containerLayoutStyle = useMemo(
+    () => ({
+      margin: flatStyle.margin,
+      marginTop: flatStyle.marginTop,
+      marginBottom: flatStyle.marginBottom,
+      marginLeft: flatStyle.marginLeft,
+      marginRight: flatStyle.marginRight,
+      marginHorizontal: flatStyle.marginHorizontal,
+      marginVertical: flatStyle.marginVertical,
+      alignSelf: flatStyle.alignSelf,
+    }),
+    [flatStyle]
+  );
+
   const prevTextRef = useRef(text);
   const prevChars = prevTextRef.current.split('');
   const chars = text.split('');
@@ -132,10 +146,16 @@ export const RollingNumber: React.FC<RollingNumberProps> = ({
     prevTextRef.current = text;
   }, [text]);
 
+  // Keep only typographic properties on inner glyphs so outer margins never shift reel slots
   const glyphTextStyle: TextStyle = useMemo(
     () => ({
-      ...flatStyle,
+      color: flatStyle.color,
+      fontFamily: flatStyle.fontFamily,
       fontSize,
+      fontWeight: flatStyle.fontWeight,
+      fontStyle: flatStyle.fontStyle,
+      letterSpacing: flatStyle.letterSpacing,
+      textDecorationLine: flatStyle.textDecorationLine,
       fontVariant: ['tabular-nums'],
       ...(Platform.OS === 'android' ? { includeFontPadding: false } : {}),
     }),
@@ -149,7 +169,7 @@ export const RollingNumber: React.FC<RollingNumberProps> = ({
     <View
       accessible
       accessibilityLabel={accessibilityLabel ?? text}
-      style={styles.row}
+      style={[containerLayoutStyle, styles.row]}
     >
       {chars.map((ch, idx) => {
         const glyphIdx = getGlyphIndex(ch);
