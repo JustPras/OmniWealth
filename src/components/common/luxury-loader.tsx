@@ -33,7 +33,7 @@ export const LuxuryLoader: React.FC<LuxuryLoaderProps> = ({
           <NexusSweepLogo
             size={92}
             mode="once"
-            duration={isHydrated ? 1150 : 1650}
+            duration={1150}
             onFinish={onFinish}
           />
         </View>

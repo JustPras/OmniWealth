@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, StyleSheet, Animated, Easing, AppState, Appearance } from 'react-native';
+import { View, StyleSheet, Animated, Easing, AppState } from 'react-native';
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { Fraunces_500Medium, Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
@@ -22,10 +22,12 @@ import { NotificationSyncService } from '../src/services/notification-sync-servi
 import { NativeNotificationListener } from '../src/services/native-notification-listener';
 import { color, motion, AppThemeProvider, useThemeController } from '../src/theme/tokens';
 
-function RootContent() {
+function RootContent({ fontsReady }: { fontsReady: boolean }) {
   const { isHydrated, processIncomingNotification, notificationConfig } = useWealth();
   const { theme, isDark } = useThemeController();
   const [showSplash, setShowSplash] = useState(true);
+  const [sweepDone, setSweepDone] = useState(false);
+  const splashDismissedRef = useRef(false);
 
   // Dynamic Navigation Theme matching active dark/light palette
   const navigationTheme = {
@@ -135,25 +137,35 @@ function RootContent() {
     drainNativeNotificationQueue,
   ]);
 
-  // Smooth splash exit transition when logo formation reaches 100%
-  const handleSplashFinish = useCallback(() => {
+  // Smooth splash exit transition once BOTH logo sweep & fonts/storage hydration complete
+  const handleSweepComplete = useCallback(() => {
+    setSweepDone(true);
+  }, []);
+
+  useEffect(() => {
+    if (!sweepDone || !isHydrated || !fontsReady || splashDismissedRef.current) {
+      return;
+    }
+    splashDismissedRef.current = true;
     Animated.parallel([
       Animated.timing(splashFadeAnim, {
         toValue: 0,
-        duration: 400,
+        duration: 380,
         easing: Easing.inOut(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.timing(splashScaleAnim, {
-        toValue: 1.06,
-        duration: 400,
+        toValue: 1.05,
+        duration: 380,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
     ]).start(() => {
       setShowSplash(false);
     });
-  }, [splashFadeAnim, splashScaleAnim]);
+  }, [sweepDone, isHydrated, fontsReady, splashFadeAnim, splashScaleAnim]);
+
+  const appReady = isHydrated && fontsReady;
 
   return (
     <ThemeProvider value={navigationTheme}>
@@ -165,18 +177,20 @@ function RootContent() {
         />
         <AmbientBackground />
 
-        {/* Root Content */}
+        {/* Defer mounting navigation stack until fonts & first splash frame paint */}
         <View style={styles.contentWrapper}>
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: theme.canvas },
-              animation: 'fade',
-            }}
-          >
-            <Stack.Screen name="index" options={{ headerShown: false }} />
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          </Stack>
+          {fontsReady ? (
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: theme.canvas },
+                animation: 'fade',
+              }}
+            >
+              <Stack.Screen name="index" options={{ headerShown: false }} />
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            </Stack>
+          ) : null}
         </View>
 
         {/* Global Floating Auto-Sync Notification Toast */}
@@ -185,7 +199,7 @@ function RootContent() {
         {/* Native Blur-Circle Theme Switch Transition */}
         <ThemeBlurOverlay />
 
-        {/* Clean Cold Start Loader */}
+        {/* Clean Cold Start Loader (renders from Frame 0 without waiting for fonts) */}
         {showSplash && (
           <Animated.View
             style={[
@@ -197,12 +211,12 @@ function RootContent() {
                 backgroundColor: theme.canvas,
               },
             ]}
-            pointerEvents={isHydrated ? 'none' : 'auto'}
+            pointerEvents={appReady ? 'none' : 'auto'}
           >
             <LuxuryLoader
               fullscreen
-              isHydrated={isHydrated}
-              onFinish={handleSplashFinish}
+              isHydrated={appReady}
+              onFinish={handleSweepComplete}
             />
           </Animated.View>
         )}
@@ -222,16 +236,13 @@ export default function RootLayout() {
     SpaceMono_700Bold,
   });
 
-  if (!fontsLoaded && !fontError) {
-    const initialBg = Appearance.getColorScheme() === 'light' ? '#F2F2F7' : '#000000';
-    return <View style={{ flex: 1, backgroundColor: initialBg }} />;
-  }
+  const fontsReady = Boolean(fontsLoaded || fontError);
 
   return (
     <AppThemeProvider>
       <SafeAreaProvider style={styles.safeArea}>
         <WealthProvider>
-          <RootContent />
+          <RootContent fontsReady={fontsReady} />
         </WealthProvider>
       </SafeAreaProvider>
     </AppThemeProvider>

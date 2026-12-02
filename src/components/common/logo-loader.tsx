@@ -8,16 +8,19 @@ import {
   StyleProp,
   ViewStyle,
 } from 'react-native';
-import Svg, { Path, Circle, Mask, G, Defs } from 'react-native-svg';
+import Svg, { Path, Circle } from 'react-native-svg';
 import { useTheme, isDarkTheme } from '../../theme/tokens';
-
-let maskCounter = 0;
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const cubicOut = (t: number) => {
   const c = clamp01(t);
   return 1 - Math.pow(1 - c, 3);
 };
+
+// Arc geometry derived directly from the Rupya Convergence Nexus emblem (center 511.5, 511.5)
+const DONUT_CIRCUMFERENCE = 336.15;
+const BOTTOM_HALF_ARC_LEN = 123.1;
+const WING_ARC_LEN = 495.2;
 
 export interface NexusSweepLogoProps {
   size?: number;
@@ -31,7 +34,8 @@ export interface NexusSweepLogoProps {
 
 /**
  * Core animated Nexus SVG using Style #2 (Ring Sweep).
- * Draws the center core first, then symmetrically sweeps bottom and upper arcs upward.
+ * Draws directly with stroked SVG arcs (no heavy offscreen <Mask> layers) and delta-clamped frames
+ * so the sweep smoothly unfolds on Android & Web even during cold-start hydration.
  */
 export const NexusSweepLogo: React.FC<NexusSweepLogoProps> = ({
   size = 48,
@@ -44,7 +48,6 @@ export const NexusSweepLogo: React.FC<NexusSweepLogoProps> = ({
 }) => {
   const theme = useTheme();
   const isDark = isDarkTheme(theme);
-  const uid = useRef(++maskCounter).current;
   const initialDurationRef = useRef(duration);
   const onProgressRef = useRef(onProgress);
   const onFinishRef = useRef(onFinish);
@@ -52,56 +55,99 @@ export const NexusSweepLogo: React.FC<NexusSweepLogoProps> = ({
   onFinishRef.current = onFinish;
 
   const [progress, setProgress] = useState(0);
-  const progressAnim = useRef(new Animated.Value(0)).current;
   const spinAnim = useRef(new Animated.Value(0)).current;
+  const entranceOpacity = useRef(new Animated.Value(mode === 'once' ? 0.01 : 1)).current;
+  const entranceScale = useRef(new Animated.Value(mode === 'once' ? 0.92 : 1)).current;
   const finishedRef = useRef(false);
 
   useEffect(() => {
-    const listenerId = progressAnim.addListener(({ value }) => {
-      setProgress(value);
-      onProgressRef.current?.(value);
-    });
+    let mounted = true;
+    let rafId: number | null = null;
+    let finishTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastTs = 0;
+    let elapsed = 0;
 
     if (mode === 'once') {
       finishedRef.current = false;
-      progressAnim.setValue(0);
-      const anim = Animated.timing(progressAnim, {
-        toValue: 1,
-        duration: initialDurationRef.current,
-        easing: Easing.linear,
-        useNativeDriver: false,
-      });
-      anim.start(({ finished }) => {
-        if (finished && !finishedRef.current) {
+      setProgress(0);
+      Animated.parallel([
+        Animated.timing(entranceOpacity, {
+          toValue: 1,
+          duration: 180,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(entranceScale, {
+          toValue: 1,
+          duration: 240,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]).start();
+
+      const totalMs = Math.max(900, initialDurationRef.current);
+      const tick = (ts: number) => {
+        if (!mounted) return;
+        if (lastTs === 0) {
+          lastTs = ts;
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+        // Clamp dt <= 34ms so JS hydration spikes never skip sweep animation frames
+        const dt = Math.min(34, Math.max(0, ts - lastTs));
+        lastTs = ts;
+        elapsed += dt;
+        const p = clamp01(elapsed / totalMs);
+        setProgress(p);
+        onProgressRef.current?.(p);
+
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else if (!finishedRef.current) {
           finishedRef.current = true;
-          setTimeout(() => {
-            onFinishRef.current?.();
+          finishTimer = setTimeout(() => {
+            if (mounted) onFinishRef.current?.();
           }, 120);
         }
+      };
+
+      // Defer 2 frames so Frame 0 mounts cleanly before starting timer progression
+      const bootRaf = requestAnimationFrame(() => {
+        if (!mounted) return;
+        rafId = requestAnimationFrame(tick);
       });
+
       return () => {
-        progressAnim.removeListener(listenerId);
-        anim.stop();
+        mounted = false;
+        cancelAnimationFrame(bootRaf);
+        if (rafId !== null) cancelAnimationFrame(rafId);
+        if (finishTimer) clearTimeout(finishTimer);
       };
     }
 
-    progressAnim.setValue(0);
-    const sweepLoop = Animated.loop(
-      Animated.timing(progressAnim, {
-        toValue: 1,
-        duration,
-        easing: Easing.linear,
-        useNativeDriver: false,
-      })
-    );
-    sweepLoop.start();
+    const loopMs = Math.max(900, duration);
+    const loopTick = (ts: number) => {
+      if (!mounted) return;
+      if (lastTs === 0) {
+        lastTs = ts;
+        rafId = requestAnimationFrame(loopTick);
+        return;
+      }
+      const dt = Math.min(34, Math.max(0, ts - lastTs));
+      lastTs = ts;
+      elapsed = (elapsed + dt) % loopMs;
+      const p = clamp01(elapsed / loopMs);
+      setProgress(p);
+      onProgressRef.current?.(p);
+      rafId = requestAnimationFrame(loopTick);
+    };
+    rafId = requestAnimationFrame(loopTick);
 
     return () => {
-      progressAnim.removeListener(listenerId);
-      sweepLoop.stop();
+      mounted = false;
+      if (rafId !== null) cancelAnimationFrame(rafId);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progressAnim, mode]);
+  }, [mode, duration, entranceOpacity, entranceScale]);
 
   useEffect(() => {
     if (!spin) {
@@ -123,10 +169,13 @@ export const NexusSweepLogo: React.FC<NexusSweepLogoProps> = ({
     };
   }, [spin, spinAnim]);
 
-  const pDonut = cubicOut(progress / 0.34);
-  const pWings = cubicOut((progress - 0.16) / 0.54);
-  const donutDashOffset = 336.15 * (1 - pDonut);
-  const outerDashOffset = 691.94 * (1 - pWings);
+  const pDonut = cubicOut(progress / 0.36);
+  const pBottom = cubicOut((progress - 0.14) / 0.34);
+  const pWings = cubicOut((progress - 0.32) / 0.62);
+
+  const donutDashOffset = DONUT_CIRCUMFERENCE * (1 - pDonut);
+  const bottomDashOffset = BOTTOM_HALF_ARC_LEN * (1 - pBottom);
+  const wingDashOffset = WING_ARC_LEN * (1 - pWings);
 
   const loopFade =
     mode === 'loop' && progress > 0.86
@@ -144,13 +193,15 @@ export const NexusSweepLogo: React.FC<NexusSweepLogoProps> = ({
     outputRange: ['0deg', '360deg'],
   });
 
-  const donutMaskId = `sweepDonut_${uid}`;
-  const leftMaskId = `sweepLeft_${uid}`;
-  const rightMaskId = `sweepRight_${uid}`;
-  const bottomMaskId = `sweepBottom_${uid}`;
-
   return (
-    <View style={{ width: size, height: size, opacity: loopFade }}>
+    <Animated.View
+      style={{
+        width: size,
+        height: size,
+        opacity: mode === 'once' ? entranceOpacity : loopFade,
+        transform: mode === 'once' ? [{ scale: entranceScale }] : undefined,
+      }}
+    >
       <Animated.View
         style={{
           width: size,
@@ -159,101 +210,79 @@ export const NexusSweepLogo: React.FC<NexusSweepLogoProps> = ({
         }}
       >
         <Svg viewBox="190 190 644 644" width={size} height={size}>
-          <Defs>
-            <Mask id={donutMaskId}>
-              <Circle
-                cx="511.5"
-                cy="511.5"
-                r="53.5"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="56"
-                strokeDasharray="336.15, 336.15"
-                strokeDashoffset={donutDashOffset}
-                rotation={-90}
-                origin="511.5, 511.5"
-                strokeLinecap="round"
-              />
-            </Mask>
-            <Mask id={leftMaskId}>
-              <Path
-                d="M 512 732.25 A 220.25 220.25 0 0 1 512 291.75"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="110"
-                strokeDasharray="691.94, 691.94"
-                strokeDashoffset={outerDashOffset}
-                strokeLinecap="round"
-              />
-            </Mask>
-            <Mask id={rightMaskId}>
-              <Path
-                d="M 512 732.25 A 220.25 220.25 0 0 0 512 291.75"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="110"
-                strokeDasharray="691.94, 691.94"
-                strokeDashoffset={outerDashOffset}
-                strokeLinecap="round"
-              />
-            </Mask>
-            <Mask id={bottomMaskId}>
-              <Path
-                d="M 512 732.25 A 220.25 220.25 0 0 1 512 291.75"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="110"
-                strokeDasharray="691.94, 691.94"
-                strokeDashoffset={outerDashOffset}
-                strokeLinecap="round"
-              />
-              <Path
-                d="M 512 732.25 A 220.25 220.25 0 0 0 512 291.75"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="110"
-                strokeDasharray="691.94, 691.94"
-                strokeDashoffset={outerDashOffset}
-                strokeLinecap="round"
-              />
-            </Mask>
-          </Defs>
-
           {/* Center Donut */}
-          <G mask={`url(#${donutMaskId})`}>
-            <Path
-              d="M 511.5 439.5 A 72 72 0 1 0 511.5 583.5 A 72 72 0 1 0 511.5 439.5 Z M 511.5 476.5 A 35 35 0 1 1 511.5 546.5 A 35 35 0 1 1 511.5 476.5 Z"
-              fill={coreColor}
-              fillRule="evenodd"
+          {pDonut > 0.005 ? (
+            <Circle
+              cx="511.5"
+              cy="511.5"
+              r="53.5"
+              fill="none"
+              stroke={coreColor}
+              strokeWidth="37"
+              strokeDasharray={`${DONUT_CIRCUMFERENCE} ${DONUT_CIRCUMFERENCE}`}
+              strokeDashoffset={donutDashOffset}
+              rotation={-90}
+              origin="511.5, 511.5"
+              strokeLinecap="butt"
             />
-          </G>
+          ) : null}
 
-          {/* Bottom Convergence Arc */}
-          <G mask={`url(#${bottomMaskId})`} opacity={color ? 0.95 : 1}>
-            <Path
-              d="M 647.2 728.6 A 256 256 0 0 1 375.8 728.6 L 413.7 667.9 A 184.5 184.5 0 0 0 609.3 667.9 Z"
-              fill={bottomColor}
-            />
-          </G>
+          {/* Bottom Convergence Arc (sweeps outward symmetrically from bottom center) */}
+          {pBottom > 0.005 ? (
+            <>
+              <Path
+                d="M 511.5 731.75 A 220.25 220.25 0 0 1 394.8 698.3"
+                fill="none"
+                stroke={bottomColor}
+                strokeWidth="71.5"
+                strokeOpacity={color ? 0.95 : 1}
+                strokeDasharray={`${BOTTOM_HALF_ARC_LEN} ${BOTTOM_HALF_ARC_LEN}`}
+                strokeDashoffset={bottomDashOffset}
+                strokeLinecap="butt"
+              />
+              <Path
+                d="M 511.5 731.75 A 220.25 220.25 0 0 0 628.2 698.3"
+                fill="none"
+                stroke={bottomColor}
+                strokeWidth="71.5"
+                strokeOpacity={color ? 0.95 : 1}
+                strokeDasharray={`${BOTTOM_HALF_ARC_LEN} ${BOTTOM_HALF_ARC_LEN}`}
+                strokeDashoffset={bottomDashOffset}
+                strokeLinecap="butt"
+              />
+            </>
+          ) : null}
 
           {/* Upper Left Wing */}
-          <G mask={`url(#${leftMaskId})`} opacity={color ? 0.8 : 1}>
+          {pWings > 0.005 ? (
             <Path
-              d="M 482 257.2 L 482 329.4 A 184.5 184.5 0 0 0 384.5 645.3 L 335.3 697.2 A 256 256 0 0 1 482 257.2 Z"
-              fill={wingLeftColor}
+              d="M 359.9 671.3 A 220.25 220.25 0 0 1 482.0 293.2"
+              fill="none"
+              stroke={wingLeftColor}
+              strokeWidth="71.5"
+              strokeOpacity={color ? 0.8 : 1}
+              strokeDasharray={`${WING_ARC_LEN} ${WING_ARC_LEN}`}
+              strokeDashoffset={wingDashOffset}
+              strokeLinecap="butt"
             />
-          </G>
+          ) : null}
 
           {/* Upper Right Wing */}
-          <G mask={`url(#${rightMaskId})`} opacity={color ? 0.6 : 1}>
+          {pWings > 0.005 ? (
             <Path
-              d="M 541 329.4 L 541 257.2 A 256 256 0 0 1 687.7 697.2 L 638.5 645.3 A 184.5 184.5 0 0 0 541 329.4 Z"
-              fill={wingRightColor}
+              d="M 663.1 671.3 A 220.25 220.25 0 0 0 541.0 293.2"
+              fill="none"
+              stroke={wingRightColor}
+              strokeWidth="71.5"
+              strokeOpacity={color ? 0.6 : 1}
+              strokeDasharray={`${WING_ARC_LEN} ${WING_ARC_LEN}`}
+              strokeDashoffset={wingDashOffset}
+              strokeLinecap="butt"
             />
-          </G>
+          ) : null}
         </Svg>
       </Animated.View>
-    </View>
+    </Animated.View>
   );
 };
 
