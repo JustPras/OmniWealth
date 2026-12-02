@@ -1,12 +1,12 @@
 [package]
-name = "omniwealth-cli"
+name = "rupya-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "OmniWealth Rust benchmark and parity CLI"
+description = "Rupya Rust benchmark and parity CLI"
 
 [dependencies]
-omniwealth-core.workspace = true
+rupya-core.workspace = true
 serde_json.workspace = true
 
 [lints]

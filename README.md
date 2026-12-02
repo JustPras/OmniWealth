@@ -73,14 +73,14 @@ Baca audit teknis dan kebijakan privasi lengkap di [`SECURITY.md`](SECURITY.md):
 - **Zero Telemetry & Offline-First:** Tidak ada server pelacak, tidak ada pendaftaran akun cloud, dan tidak ada kunci API klien tersemat di bundle aplikasi.
 - **Enkripsi At-Rest (`enc:v1:`):** Seluruh akun, mutasi, dan liabilitas dienkripsi sebelum masuk `AsyncStorage` memakai keystream HMAC-SHA256 CTR + Encrypt-then-MAC (`iv` CSPRNG).
 - **Hardware-Backed Key:** Master key disimpan terisolasi di **Android Keystore / iOS Keychain** (`expo-secure-store`), dengan `android:allowBackup="false"`.
-- **Safe Rust Core (`rust/crates/omniwealth-core`):** Dikompilasi dengan `#![forbid(unsafe_code)]`, tanpa `panic!`/`unwrap()` pada API publik, tersedia untuk target **WebAssembly** (`omniwealth-wasm`) dan **Android C-ABI** (`omniwealth-ffi`).
+- **Safe Rust Core (`rust/crates/rupya-core`):** Dikompilasi dengan `#![forbid(unsafe_code)]`, tanpa `panic!`/`unwrap()` pada API publik, tersedia untuk target **WebAssembly** (`rupya-wasm`) dan **Android C-ABI** (`rupya-ffi`).
 
 ---
 
 ## Struktur Proyek
 
 ```text
-OmniWealth/
+Rupya/
 ├── app/                              # File-based Routing (Expo Router v4)
 │   ├── _layout.tsx                   # Root layout,ThemeProvider & ThemeBlurOverlay
 │   └── (tabs)/                       # Kapsul navigasi bawah melayang (Floating Dock)
@@ -91,10 +91,10 @@ OmniWealth/
 │       └── sync.tsx                  # Tab 4: Impor PDF & Auto-Sync Notifikasi
 ├── rust/                             # Workspace Rust (#![forbid(unsafe_code)])
 │   └── crates/
-│       ├── omniwealth-core/          # Kriptografi CTR+MAC, parser PDF/mutasi, aritmetika i128
-│       ├── omniwealth-wasm/          # Target WebAssembly untuk Expo Web / Node parity
-│       ├── omniwealth-ffi/           # Target Android C-ABI native library
-│       └── omniwealth-cli/           # CLI & benchmark runner
+│       ├── rupya-core/               # Kriptografi CTR+MAC, parser PDF/mutasi, aritmetika i128
+│       ├── rupya-wasm/               # Target WebAssembly untuk Expo Web / Node parity
+│       ├── rupya-ffi/                # Target Android C-ABI native library
+│       └── rupya-cli/                # CLI & benchmark runner
 ├── plugins/                          # Expo Config Plugins
 │   ├── android-notification-sync/    # OmniNotificationListenerService.kt & bridge
 │   ├── withNativeNotificationSync.js # Konfigurasi AndroidManifest NotificationListener

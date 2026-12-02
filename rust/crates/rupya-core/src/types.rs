@@ -105,6 +105,9 @@ pub enum CryptoNetworkType {
     Evm,
     Solana,
     Bitcoin,
+    Sui,
+    Tron,
+    Ton,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

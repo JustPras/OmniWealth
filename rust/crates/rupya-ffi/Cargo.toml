@@ -1,5 +1,5 @@
 [package]
-name = "omniwealth-ffi"
+name = "rupya-ffi"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,7 +9,7 @@ description = "Native C-ABI shared library for Android JNI and desktop hosts"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-omniwealth-core.workspace = true
+rupya-core.workspace = true
 
 [lints]
 workspace = true

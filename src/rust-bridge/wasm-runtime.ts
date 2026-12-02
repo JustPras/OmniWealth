@@ -1,13 +1,13 @@
-import { OMNIWEALTH_WASM_BASE64 } from './wasm-binary';
+import { RUPYA_WASM_BASE64 } from './wasm-binary';
 
-interface OmniWasmExports {
+interface RupyaWasmExports {
   memory: WebAssembly.Memory;
-  omni_alloc: (len: number) => number;
-  omni_dealloc: (ptr: number, len: number) => void;
-  omni_result_ptr: () => number;
-  omni_result_len: () => number;
-  omni_call_json: (opPtr: number, opLen: number, inPtr: number, inLen: number) => number;
-  omni_extract_pdf_bytes: (inPtr: number, inLen: number) => number;
+  rupya_alloc: (len: number) => number;
+  rupya_dealloc: (ptr: number, len: number) => void;
+  rupya_result_ptr: () => number;
+  rupya_result_len: () => number;
+  rupya_call_json: (opPtr: number, opLen: number, inPtr: number, inLen: number) => number;
+  rupya_extract_pdf_bytes: (inPtr: number, inLen: number) => number;
 }
 
 const utf8Encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
@@ -82,18 +82,18 @@ function decodeBase64ToBytes(b64: string): Uint8Array | null {
   return null;
 }
 
-let wasmExports: OmniWasmExports | null = null;
+let wasmExports: RupyaWasmExports | null = null;
 let asyncInitPromise: Promise<boolean> | null = null;
 
-function bindExports(instance: WebAssembly.Instance): OmniWasmExports {
-  return instance.exports as unknown as OmniWasmExports;
+function bindExports(instance: WebAssembly.Instance): RupyaWasmExports {
+  return instance.exports as unknown as RupyaWasmExports;
 }
 
 function tryInitSync(): void {
-  if (wasmExports || typeof WebAssembly === 'undefined' || !OMNIWEALTH_WASM_BASE64) {
+  if (wasmExports || typeof WebAssembly === 'undefined' || !RUPYA_WASM_BASE64) {
     return;
   }
-  const bytes = decodeBase64ToBytes(OMNIWEALTH_WASM_BASE64);
+  const bytes = decodeBase64ToBytes(RUPYA_WASM_BASE64);
   if (!bytes || bytes.length === 0) return;
 
   try {
@@ -110,13 +110,13 @@ tryInitSync();
 
 export async function initRustWasmAsync(): Promise<boolean> {
   if (wasmExports) return true;
-  if (typeof WebAssembly === 'undefined' || !OMNIWEALTH_WASM_BASE64) {
+  if (typeof WebAssembly === 'undefined' || !RUPYA_WASM_BASE64) {
     return false;
   }
   if (!asyncInitPromise) {
     asyncInitPromise = (async () => {
       try {
-        const bytes = decodeBase64ToBytes(OMNIWEALTH_WASM_BASE64);
+        const bytes = decodeBase64ToBytes(RUPYA_WASM_BASE64);
         if (!bytes || bytes.length === 0) return false;
         const result = await WebAssembly.instantiate(bytes as BufferSource, {});
         wasmExports = bindExports(result.instance);
@@ -134,9 +134,9 @@ export function isRustWasmActive(): boolean {
   return wasmExports !== null;
 }
 
-function readResultUtf8(exp: OmniWasmExports): string {
-  const ptr = exp.omni_result_ptr() >>> 0;
-  const len = exp.omni_result_len() >>> 0;
+function readResultUtf8(exp: RupyaWasmExports): string {
+  const ptr = exp.rupya_result_ptr() >>> 0;
+  const len = exp.rupya_result_len() >>> 0;
   if (len === 0) return '';
   const slice = new Uint8Array(exp.memory.buffer, ptr, len);
   return decodeUtf8(slice);
@@ -155,8 +155,8 @@ export function callRustJson<T>(op: string, payload: unknown): T | undefined {
 
   const opBytes = encodeUtf8(op);
   const inBytes = encodeUtf8(JSON.stringify(payload));
-  const opPtr = opBytes.length > 0 ? exp.omni_alloc(opBytes.length) : 0;
-  const inPtr = inBytes.length > 0 ? exp.omni_alloc(inBytes.length) : 0;
+  const opPtr = opBytes.length > 0 ? exp.rupya_alloc(opBytes.length) : 0;
+  const inPtr = inBytes.length > 0 ? exp.rupya_alloc(inBytes.length) : 0;
 
   let status = 1;
   let resultText = '';
@@ -167,11 +167,11 @@ export function callRustJson<T>(op: string, payload: unknown): T | undefined {
     if (inPtr !== 0) {
       new Uint8Array(exp.memory.buffer, inPtr, inBytes.length).set(inBytes);
     }
-    status = exp.omni_call_json(opPtr, opBytes.length, inPtr, inBytes.length);
+    status = exp.rupya_call_json(opPtr, opBytes.length, inPtr, inBytes.length);
     resultText = readResultUtf8(exp);
   } finally {
-    if (opPtr !== 0) exp.omni_dealloc(opPtr, opBytes.length);
-    if (inPtr !== 0) exp.omni_dealloc(inPtr, inBytes.length);
+    if (opPtr !== 0) exp.rupya_dealloc(opPtr, opBytes.length);
+    if (inPtr !== 0) exp.rupya_dealloc(inPtr, inBytes.length);
   }
 
   if (status !== 0) {
@@ -190,17 +190,17 @@ export function extractPdfTextRust(pdfBytes: Uint8Array): string | undefined {
   if (!exp) return undefined;
   if (pdfBytes.length === 0) return '';
 
-  const inPtr = exp.omni_alloc(pdfBytes.length);
+  const inPtr = exp.rupya_alloc(pdfBytes.length);
   let status = 1;
   let resultText = '';
   try {
     if (inPtr !== 0) {
       new Uint8Array(exp.memory.buffer, inPtr, pdfBytes.length).set(pdfBytes);
     }
-    status = exp.omni_extract_pdf_bytes(inPtr, pdfBytes.length);
+    status = exp.rupya_extract_pdf_bytes(inPtr, pdfBytes.length);
     resultText = readResultUtf8(exp);
   } finally {
-    if (inPtr !== 0) exp.omni_dealloc(inPtr, pdfBytes.length);
+    if (inPtr !== 0) exp.rupya_dealloc(inPtr, pdfBytes.length);
   }
 
   if (status !== 0) {

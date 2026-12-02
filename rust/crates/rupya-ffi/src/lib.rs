@@ -1,26 +1,26 @@
-use omniwealth_core::{dispatch::dispatch_json, pdf::extract_text_from_buffer};
+use rupya_core::{dispatch::dispatch_json, pdf::extract_text_from_buffer};
 use std::ffi::{c_char, CStr, CString};
 
 #[repr(C)]
-pub struct OmniBuffer {
+pub struct RupyaBuffer {
     pub ptr: *mut c_char,
     pub len: usize,
     pub is_error: bool,
 }
 
-fn cstring_result(res: Result<String, String>) -> OmniBuffer {
+fn cstring_result(res: Result<String, String>) -> RupyaBuffer {
     let (msg, is_error) = match res {
         Ok(ok) => (ok, false),
         Err(err) => (err, true),
     };
     let len = msg.len();
     match CString::new(msg) {
-        Ok(cstr) => OmniBuffer {
+        Ok(cstr) => RupyaBuffer {
             ptr: cstr.into_raw(),
             len,
             is_error,
         },
-        Err(_) => OmniBuffer {
+        Err(_) => RupyaBuffer {
             ptr: std::ptr::null_mut(),
             len: 0,
             is_error: true,
@@ -31,10 +31,10 @@ fn cstring_result(res: Result<String, String>) -> OmniBuffer {
 /// # Safety
 /// `op` and `payload_json` must be valid NUL-terminated C strings.
 #[no_mangle]
-pub unsafe extern "C" fn omni_ffi_call_json(
+pub unsafe extern "C" fn rupya_ffi_call_json(
     op: *const c_char,
     payload_json: *const c_char,
-) -> OmniBuffer {
+) -> RupyaBuffer {
     if op.is_null() || payload_json.is_null() {
         return cstring_result(Err("Null FFI pointer passed".to_string()));
     }
@@ -56,7 +56,7 @@ pub unsafe extern "C" fn omni_ffi_call_json(
 /// # Safety
 /// `ptr` must point to `len` readable bytes for the duration of this call.
 #[no_mangle]
-pub unsafe extern "C" fn omni_ffi_extract_pdf(ptr: *const u8, len: usize) -> OmniBuffer {
+pub unsafe extern "C" fn rupya_ffi_extract_pdf(ptr: *const u8, len: usize) -> RupyaBuffer {
     if ptr.is_null() || len == 0 {
         return cstring_result(Ok(String::new()));
     }
@@ -68,7 +68,7 @@ pub unsafe extern "C" fn omni_ffi_extract_pdf(ptr: *const u8, len: usize) -> Omn
 /// # Safety
 /// `buf.ptr` must have been returned by this library and not yet freed.
 #[no_mangle]
-pub unsafe extern "C" fn omni_ffi_free_buffer(buf: OmniBuffer) {
+pub unsafe extern "C" fn rupya_ffi_free_buffer(buf: RupyaBuffer) {
     if buf.ptr.is_null() {
         return;
     }

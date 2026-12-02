@@ -1,4 +1,4 @@
-use omniwealth_core::{dispatch::dispatch_json, pdf::extract_text_from_buffer};
+use rupya_core::{dispatch::dispatch_json, pdf::extract_text_from_buffer};
 use std::cell::RefCell;
 
 thread_local! {
@@ -15,7 +15,7 @@ fn store_result(bytes: Vec<u8>) {
 
 /// Allocate `len` bytes inside WASM linear memory for host-to-guest writes.
 #[no_mangle]
-pub extern "C" fn omni_alloc(len: usize) -> *mut u8 {
+pub extern "C" fn rupya_alloc(len: usize) -> *mut u8 {
     if len == 0 {
         return std::ptr::null_mut();
     }
@@ -24,13 +24,13 @@ pub extern "C" fn omni_alloc(len: usize) -> *mut u8 {
 }
 
 /// # Safety
-/// `ptr` must have been returned by `omni_alloc(len)` with identical `len`.
+/// `ptr` must have been returned by `rupya_alloc(len)` with identical `len`.
 #[no_mangle]
-pub unsafe extern "C" fn omni_dealloc(ptr: *mut u8, len: usize) {
+pub unsafe extern "C" fn rupya_dealloc(ptr: *mut u8, len: usize) {
     if ptr.is_null() || len == 0 {
         return;
     }
-    // SAFETY: Caller only passes `(ptr, len)` returned by `omni_alloc(len)`,
+    // SAFETY: Caller only passes `(ptr, len)` returned by `rupya_alloc(len)`,
     // which created a `Box<[u8]>` of exact length `len`.
     unsafe {
         let slice_ptr = std::ptr::slice_from_raw_parts_mut(ptr, len);
@@ -39,7 +39,7 @@ pub unsafe extern "C" fn omni_dealloc(ptr: *mut u8, len: usize) {
 }
 
 #[no_mangle]
-pub extern "C" fn omni_result_ptr() -> *const u8 {
+pub extern "C" fn rupya_result_ptr() -> *const u8 {
     LAST_RESULT.with(|cell| match cell.try_borrow() {
         Ok(buf) => buf.as_ptr(),
         Err(_) => std::ptr::null(),
@@ -47,7 +47,7 @@ pub extern "C" fn omni_result_ptr() -> *const u8 {
 }
 
 #[no_mangle]
-pub extern "C" fn omni_result_len() -> usize {
+pub extern "C" fn rupya_result_len() -> usize {
     LAST_RESULT.with(|cell| match cell.try_borrow() {
         Ok(buf) => buf.len(),
         Err(_) => 0,
@@ -65,15 +65,15 @@ unsafe fn slice_from_ffi<'a>(ptr: *const u8, len: usize) -> &'a [u8] {
 /// # Safety
 /// `(op_ptr, op_len)` and `(in_ptr, in_len)` must point to valid WASM linear memory slices.
 #[no_mangle]
-pub unsafe extern "C" fn omni_call_json(
+pub unsafe extern "C" fn rupya_call_json(
     op_ptr: *const u8,
     op_len: usize,
     in_ptr: *const u8,
     in_len: usize,
 ) -> i32 {
-    // SAFETY: Caller passes UTF-8 slices allocated via `omni_alloc`.
+    // SAFETY: Caller passes UTF-8 slices allocated via `rupya_alloc`.
     let op_bytes = unsafe { slice_from_ffi(op_ptr, op_len) };
-    // SAFETY: Caller passes UTF-8 JSON payload slice allocated via `omni_alloc`.
+    // SAFETY: Caller passes UTF-8 JSON payload slice allocated via `rupya_alloc`.
     let in_bytes = unsafe { slice_from_ffi(in_ptr, in_len) };
 
     let Ok(op) = std::str::from_utf8(op_bytes) else {
@@ -100,8 +100,8 @@ pub unsafe extern "C" fn omni_call_json(
 /// # Safety
 /// `(in_ptr, in_len)` must point to valid WASM linear memory bytes.
 #[no_mangle]
-pub unsafe extern "C" fn omni_extract_pdf_bytes(in_ptr: *const u8, in_len: usize) -> i32 {
-    // SAFETY: Caller passes raw PDF bytes allocated via `omni_alloc`.
+pub unsafe extern "C" fn rupya_extract_pdf_bytes(in_ptr: *const u8, in_len: usize) -> i32 {
+    // SAFETY: Caller passes raw PDF bytes allocated via `rupya_alloc`.
     let pdf_bytes = unsafe { slice_from_ffi(in_ptr, in_len) };
     let text = extract_text_from_buffer(pdf_bytes);
     store_result(text.into_bytes());

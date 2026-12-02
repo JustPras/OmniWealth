@@ -1,15 +1,15 @@
 [package]
-name = "omniwealth-wasm"
+name = "rupya-wasm"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Zero-CLI linear-memory WebAssembly bridge for OmniWealth"
+description = "Zero-CLI linear-memory WebAssembly bridge for Rupya"
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-omniwealth-core.workspace = true
+rupya-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 

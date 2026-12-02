@@ -1,4 +1,4 @@
-# OmniWealth Domain Glossary (TS <-> Rust)
+# Rupya Domain Glossary (TS <-> Rust)
 
 | Istilah Domain | TypeScript Type / Simbol | Rust Type / Modul | Catatan |
 |---|---|---|---|

@@ -172,3 +172,109 @@ test('5. Multi-RPC Failover: Permintaan Berhasil Saat Node Utama Error', async (
     globalThis.fetch = originalFetch;
   }
 });
+
+test('6. Deteksi Otomatis & Ekstraksi Multi-Chain Baru (Sui, TRON, TON)', () => {
+  const sui = '0x02a212de6a9dfa3a69e22387acfbafbb1a9e591bd9d636e7895dcfc8de05f331';
+  const tron = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+  const ton = 'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N';
+
+  assert.strictEqual(CryptoWalletService.isValidAddress(sui, 'SUI'), true);
+  assert.strictEqual(CryptoWalletService.isValidAddress(sui, 'EVM'), false, 'Alamat Sui 64-hex bukan alamat EVM');
+  assert.strictEqual(CryptoWalletService.isValidAddress(tron, 'TRON'), true);
+  assert.strictEqual(CryptoWalletService.isValidAddress(ton, 'TON'), true);
+
+  assert.strictEqual(CryptoWalletService.detectNetworkType(sui), 'SUI');
+  assert.strictEqual(CryptoWalletService.detectNetworkType(tron), 'TRON');
+  assert.strictEqual(CryptoWalletService.detectNetworkType(ton), 'TON');
+
+  const extracted = CryptoWalletService.extractAddresses(
+    `Wallet baru: ${sui} | ${tron} | ${ton} | 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045`
+  );
+  assert.strictEqual(extracted.length, 4);
+  assert.ok(extracted.some((e) => e.networkType === 'SUI' && e.address === sui));
+  assert.ok(extracted.some((e) => e.networkType === 'TRON' && e.address === tron));
+  assert.ok(extracted.some((e) => e.networkType === 'TON' && e.address === ton));
+  assert.ok(extracted.some((e) => e.networkType === 'EVM'));
+});
+
+test('7. Pemindaian HyperEVM, Sui, TRON & TON (Mock RPC/API)', async () => {
+  const originalFetch = globalThis.fetch;
+
+  (globalThis as any).fetch = async (url: string | URL | Request, init?: RequestInit) => {
+    const urlStr = url.toString();
+    const bodyText = typeof init?.body === 'string' ? init.body : '';
+
+    if (urlStr.includes('rpc.hyperliquid.xyz/evm')) {
+      const parsed = JSON.parse(bodyText || '{}');
+      if (parsed.method === 'eth_getBalance') {
+        return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x1bc16d674ec80000' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x0' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (urlStr.includes('fullnode.mainnet.sui.io')) {
+      return new Response(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          result: [{ coinType: '0x2::sui::SUI', totalBalance: '2500000000' }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (urlStr.includes('api.trongrid.io')) {
+      return new Response(
+        JSON.stringify({
+          data: [
+            {
+              balance: 15000000,
+              trc20: [{ TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t: '50000000' }],
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (urlStr.includes('toncenter.com')) {
+      return new Response(JSON.stringify({ ok: true, result: '3500000000' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x0' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+
+  try {
+    const evmRes = await CryptoWalletService.scanEvm('0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045');
+    const hypeToken = evmRes.tokens.find((t) => t.chain === 'HyperEVM' && t.symbol === 'HYPE');
+    assert.ok(hypeToken && hypeToken.balance === 2, 'Harus mendeteksi 2 HYPE di HyperEVM');
+
+    const suiRes = await CryptoWalletService.scanSui(
+      '0x02a212de6a9dfa3a69e22387acfbafbb1a9e591bd9d636e7895dcfc8de05f331'
+    );
+    assert.strictEqual(suiRes.tokens[0]?.symbol, 'SUI');
+    assert.strictEqual(suiRes.tokens[0]?.balance, 2.5);
+
+    const tronRes = await CryptoWalletService.scanTron('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t');
+    assert.strictEqual(tronRes.tokens.find((t) => t.symbol === 'TRX')?.balance, 15);
+    assert.strictEqual(tronRes.tokens.find((t) => t.symbol === 'USDT')?.balance, 50);
+
+    const tonRes = await CryptoWalletService.scanTon('EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N');
+    assert.strictEqual(tonRes.tokens[0]?.symbol, 'TON');
+    assert.strictEqual(tonRes.tokens[0]?.balance, 3.5);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

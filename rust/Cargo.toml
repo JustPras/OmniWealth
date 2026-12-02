@@ -1,19 +1,19 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/omniwealth-core",
-    "crates/omniwealth-wasm",
-    "crates/omniwealth-ffi",
-    "crates/omniwealth-cli",
+    "crates/rupya-core",
+    "crates/rupya-wasm",
+    "crates/rupya-ffi",
+    "crates/rupya-cli",
 ]
 
 [workspace.package]
 version = "1.0.0"
 edition = "2021"
 license = "AGPL-3.0-only"
-repository = "https://github.com/JustPras/OmniWealth"
-authors = ["OmniWealth Engineering"]
-description = "Safe Rust financial computation, parsing, reconciliation, and crypto engine for OmniWealth"
+repository = "https://github.com/JustPras/Rupya"
+authors = ["Rupya Engineering"]
+description = "Safe Rust financial computation, parsing, reconciliation, and crypto engine for Rupya"
 
 [workspace.dependencies]
 bs58 = "0.5.1"
@@ -22,7 +22,7 @@ regex = "1.13"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sha2 = "0.10.9"
-omniwealth-core = { path = "crates/omniwealth-core" }
+rupya-core = { path = "crates/rupya-core" }
 
 [workspace.lints.clippy]
 all = { level = "deny", priority = -1 }

@@ -128,42 +128,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "omniwealth-cli"
-version = "1.0.0"
-dependencies = [
- "omniwealth-core",
- "serde_json",
-]
-
-[[package]]
-name = "omniwealth-core"
-version = "1.0.0"
-dependencies = [
- "bs58",
- "flate2",
- "regex",
- "serde",
- "serde_json",
- "sha2",
-]
-
-[[package]]
-name = "omniwealth-ffi"
-version = "1.0.0"
-dependencies = [
- "omniwealth-core",
-]
-
-[[package]]
-name = "omniwealth-wasm"
-version = "1.0.0"
-dependencies = [
- "omniwealth-core",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -209,6 +173,42 @@ name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
+
+[[package]]
+name = "rupya-cli"
+version = "1.0.0"
+dependencies = [
+ "rupya-core",
+ "serde_json",
+]
+
+[[package]]
+name = "rupya-core"
+version = "1.0.0"
+dependencies = [
+ "bs58",
+ "flate2",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "rupya-ffi"
+version = "1.0.0"
+dependencies = [
+ "rupya-core",
+]
+
+[[package]]
+name = "rupya-wasm"
+version = "1.0.0"
+dependencies = [
+ "rupya-core",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "serde"

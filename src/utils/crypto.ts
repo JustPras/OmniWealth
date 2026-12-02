@@ -1,7 +1,7 @@
 /**
  * Pure TypeScript SHA-256 Hash Implementation
  * Completely portable across React Native (Hermes/JSC), Browser, Node.js and Jest.
- * Accelerated transparently via compiled Rust WebAssembly (`omniwealth_wasm`) when available.
+ * Accelerated transparently via compiled Rust WebAssembly (`rupya_wasm`) when available.
  */
 import { callRustJson } from '../rust-bridge/wasm-runtime';
 

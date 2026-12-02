@@ -13,7 +13,7 @@ Rupya v1.0 berlisensi **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)
    - **Android / iOS:** Master encryption key dan token sinkronisasi disimpan di Android KeyStore / iOS Keychain lewat `expo-secure-store`.
    - **Web:** Master key dibungkus dengan non-extractable Web Crypto `AES-GCM` key yang disimpan di IndexedDB (`omniwealth_secure_vault_v1`).
    - `android:allowBackup="false"` ditegakkan di `app.json` dan `AndroidManifest.xml`.
-3. **Mesin Inti Safe Rust (`rust/crates/omniwealth-core`):**
+3. **Mesin Inti Safe Rust (`rust/crates/rupya-core`):**
    - Dikompilasi dengan `#![forbid(unsafe_code)]`, tanpa `panic!`/`unwrap()` pada API publik, dan diverifikasi paritasnya terhadap implementasi TypeScript.
 4. **Native Android Notification Listener (`OmniNotificationListenerService.kt`):**
    - Menggunakan `NotificationListenerService` bawaan Android tanpa aplikasi perantara (tanpa MacroDroid/Tasker).

@@ -306,7 +306,7 @@ struct RdnHoldingsReq {
     now_iso: String,
 }
 
-/// Dispatch any supported OmniWealth core operation by name and JSON payload.
+/// Dispatch any supported Rupya core operation by name and JSON payload.
 pub fn dispatch_json(op: &str, payload_json: &str) -> Result<String, String> {
     match op {
         "sha256" => {
@@ -550,6 +550,6 @@ pub fn dispatch_json(op: &str, payload_json: &str) -> Result<String, String> {
                 &req.now_iso,
             ))
         }
-        _ => Err(format!("Unsupported OmniWealth Rust operation: {op}")),
+        _ => Err(format!("Unsupported Rupya Rust operation: {op}")),
     }
 }

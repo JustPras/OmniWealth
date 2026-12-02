@@ -55,4 +55,5 @@ rust-core/target/
 .agents/
 .claude/
 .gemini/
+.impeccable/
 founder/

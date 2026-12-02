@@ -1,6 +1,7 @@
 // Multi-Chain Crypto Wallet Auto-Sync Service
-// Supports EVM (Ethereum, BSC, Polygon, Arbitrum, Base, Optimism, Avalanche), Solana, and Bitcoin.
-// 100% Read-Only, Non-Custodial: Uses public RPCs with zero private keys or seed phrases.
+// Supports EVM (Ethereum, BSC, Polygon, Arbitrum, Base, HyperEVM, Optimism, Avalanche, Berachain, Sonic, Linea),
+// plus Solana, Bitcoin, Sui, TRON, and TON.
+// 100% Read-Only, Non-Custodial: Uses public RPCs/APIs with zero private keys or seed phrases.
 
 import { CryptoNetworkType, CryptoWalletToken, CryptoWallet } from '../types';
 import { MarketService } from './market-service';
@@ -218,6 +219,176 @@ const EVM_CHAINS: EvmChainConfig[] = [
       },
     ],
   },
+  {
+    name: 'HyperEVM',
+    rpcUrls: ['https://rpc.hyperliquid.xyz/evm'],
+    nativeToken: {
+      symbol: 'HYPE',
+      name: 'Hyperliquid',
+      coingeckoId: 'hyperliquid',
+      decimals: 18,
+    },
+    tokens: [
+      {
+        contractAddress: '0x5555555555555555555555555555555555555555',
+        symbol: 'WHYPE',
+        name: 'Wrapped HYPE',
+        coingeckoId: 'hyperliquid',
+        decimals: 18,
+      },
+      {
+        contractAddress: '0xb88339CB7199b77E23DB6E890353E22632Ba630f',
+        symbol: 'USDC',
+        name: 'USD Coin (HyperEVM)',
+        coingeckoId: 'usd-coin',
+        decimals: 6,
+      },
+      {
+        contractAddress: '0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb',
+        symbol: 'USDT0',
+        name: 'USDT0 (HyperEVM)',
+        coingeckoId: 'tether',
+        decimals: 6,
+      },
+    ],
+  },
+  {
+    name: 'Optimism',
+    rpcUrls: [
+      'https://optimism-rpc.publicnode.com',
+      'https://mainnet.optimism.io',
+      'https://rpc.ankr.com/optimism',
+    ],
+    nativeToken: {
+      symbol: 'ETH',
+      name: 'Ethereum (Optimism)',
+      coingeckoId: 'ethereum',
+      decimals: 18,
+    },
+    tokens: [
+      {
+        contractAddress: '0x4200000000000000000000000000000000000042',
+        symbol: 'OP',
+        name: 'Optimism',
+        coingeckoId: 'optimism',
+        decimals: 18,
+      },
+      {
+        contractAddress: '0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85',
+        symbol: 'USDC',
+        name: 'USD Coin (Optimism)',
+        coingeckoId: 'usd-coin',
+        decimals: 6,
+      },
+      {
+        contractAddress: '0x01bFF41798a0BcF287b996046Ca68b395DbC1071',
+        symbol: 'USDT0',
+        name: 'USDT0 (Optimism)',
+        coingeckoId: 'tether',
+        decimals: 6,
+      },
+    ],
+  },
+  {
+    name: 'Avalanche C-Chain',
+    rpcUrls: [
+      'https://avalanche-c-chain-rpc.publicnode.com',
+      'https://api.avax.network/ext/bc/C/rpc',
+    ],
+    nativeToken: {
+      symbol: 'AVAX',
+      name: 'Avalanche',
+      coingeckoId: 'avalanche-2',
+      decimals: 18,
+    },
+    tokens: [
+      {
+        contractAddress: '0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E',
+        symbol: 'USDC',
+        name: 'USD Coin (Avalanche)',
+        coingeckoId: 'usd-coin',
+        decimals: 6,
+      },
+      {
+        contractAddress: '0x9702230A8Ea36601fcd26556641fb84509488d1c',
+        symbol: 'USDT',
+        name: 'Tether USD (Avalanche)',
+        coingeckoId: 'tether',
+        decimals: 6,
+      },
+    ],
+  },
+  {
+    name: 'Berachain',
+    rpcUrls: ['https://rpc.berachain.com/'],
+    nativeToken: {
+      symbol: 'BERA',
+      name: 'Berachain',
+      coingeckoId: 'berachain-bera',
+      decimals: 18,
+    },
+    tokens: [
+      {
+        contractAddress: '0xFCBD14DC51f0A4d49d5E53C2E0950e0bC26d0Dce',
+        symbol: 'HONEY',
+        name: 'Honey / BUSD (Berachain)',
+        coingeckoId: 'honey-3',
+        decimals: 18,
+      },
+    ],
+  },
+  {
+    name: 'Sonic',
+    rpcUrls: ['https://sonic-rpc.publicnode.com', 'https://rpc.soniclabs.com'],
+    nativeToken: {
+      symbol: 'S',
+      name: 'Sonic',
+      coingeckoId: 'sonic-3',
+      decimals: 18,
+    },
+    tokens: [
+      {
+        contractAddress: '0x29219dd400f2Bf60E5a23d13Be72B486D4038894',
+        symbol: 'USDC',
+        name: 'USD Coin (Sonic)',
+        coingeckoId: 'usd-coin',
+        decimals: 6,
+      },
+      {
+        contractAddress: '0x6047828dc181963ba44974801ff68e538da5eaf9',
+        symbol: 'USDT',
+        name: 'Tether USD (Sonic)',
+        coingeckoId: 'tether',
+        decimals: 6,
+      },
+    ],
+  },
+  {
+    name: 'Linea',
+    rpcUrls: ['https://linea-rpc.publicnode.com', 'https://rpc.linea.build'],
+    nativeToken: {
+      symbol: 'ETH',
+      name: 'Ethereum (Linea)',
+      coingeckoId: 'ethereum',
+      decimals: 18,
+    },
+    tokens: [
+      {
+        contractAddress: '0x176211869cA2b568f2A7D4EE941E073a821EE1ff',
+        symbol: 'USDC',
+        name: 'USD Coin (Linea)',
+        coingeckoId: 'usd-coin',
+        decimals: 6,
+      },
+      {
+        contractAddress: '0xA219439258ca9d29e925ef1516f4043b446745e1',
+        symbol: 'USDT',
+        name: 'Tether USD (Linea)',
+        coingeckoId: 'tether',
+        decimals: 6,
+      },
+    ],
+  },
 ];
 
 // Fallback prices in case CoinGecko is completely unavailable
@@ -229,6 +400,14 @@ const DEFAULT_CRYPTO_FALLBACKS: Record<string, number> = {
   'matic-network': 6500,
   'avalanche-2': 420000,
   arbitrum: 8500,
+  optimism: 18000,
+  hyperliquid: 520000,
+  'berachain-bera': 65000,
+  'honey-3': 16200,
+  'sonic-3': 9000,
+  sui: 48000,
+  tron: 4500,
+  'the-open-network': 65000,
   tether: 16200,
   'usd-coin': 16200,
   dai: 16200,
@@ -307,24 +486,22 @@ export const CryptoWalletService = {
     const clean = address.trim();
     if (!clean) return false;
 
-    if (networkType === 'EVM') {
-      return /^0x[a-fA-F0-9]{40}$/.test(clean);
-    }
+    const isSui = /^0x[a-fA-F0-9]{64}$/.test(clean);
+    const isEvm = /^0x[a-fA-F0-9]{40}$/.test(clean);
+    const isBtc = /^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,62}$/.test(clean);
+    const isTon = /^(EQ|UQ)[A-Za-z0-9_-]{46}$/.test(clean);
+    const isTron = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(clean);
+    const isSol = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(clean);
 
-    if (networkType === 'SOLANA') {
-      return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(clean);
-    }
-
-    if (networkType === 'BITCOIN') {
-      return /^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,62}$/.test(clean);
-    }
+    if (networkType === 'SUI') return isSui;
+    if (networkType === 'EVM') return isEvm;
+    if (networkType === 'BITCOIN') return isBtc;
+    if (networkType === 'TON') return isTon;
+    if (networkType === 'TRON') return isTron;
+    if (networkType === 'SOLANA') return isSol;
 
     // Auto check if networkType is not specified
-    return (
-      /^0x[a-fA-F0-9]{40}$/.test(clean) ||
-      /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(clean) ||
-      /^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,62}$/.test(clean)
-    );
+    return isSui || isEvm || isBtc || isTon || isTron || isSol;
   },
 
   /**
@@ -335,15 +512,12 @@ export const CryptoWalletService = {
     if (rustNet !== undefined) return rustNet;
 
     const clean = address.trim();
-    if (/^0x[a-fA-F0-9]{40}$/.test(clean)) {
-      return 'EVM';
-    }
-    if (/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,62}$/.test(clean)) {
-      return 'BITCOIN';
-    }
-    if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(clean)) {
-      return 'SOLANA';
-    }
+    if (/^0x[a-fA-F0-9]{64}$/.test(clean)) return 'SUI';
+    if (/^0x[a-fA-F0-9]{40}$/.test(clean)) return 'EVM';
+    if (/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,62}$/.test(clean)) return 'BITCOIN';
+    if (/^(EQ|UQ)[A-Za-z0-9_-]{46}$/.test(clean)) return 'TON';
+    if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(clean)) return 'TRON';
+    if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(clean)) return 'SOLANA';
     return null;
   },
 
@@ -361,7 +535,7 @@ export const CryptoWalletService = {
 
   /**
    * Smart Multi-Address Batch Extractor:
-   * Parses arbitrary user text/notes and extracts all valid EVM, Bitcoin, and Solana addresses.
+   * Parses arbitrary user text/notes and extracts all valid Sui, EVM, Bitcoin, TON, TRON, and Solana addresses.
    */
   extractAddresses(text: string): ExtractedWalletAddress[] {
     const rustAddrs = callRustJson<ExtractedWalletAddress[]>('extractWalletAddresses', { text });
@@ -370,26 +544,36 @@ export const CryptoWalletService = {
     const raw = text.trim();
     if (!raw) return [];
 
-    const evmRegex = /0x[a-fA-F0-9]{40}/g;
-    const btcRegex = /\b(bc1[a-zA-HJ-NP-Z0-9]{25,62}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\b/g;
-    const solRegex = /\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/g;
+    const seen = new Set<string>();
+    const results: ExtractedWalletAddress[] = [];
+    const pushMatch = (addr: string, net: CryptoNetworkType) => {
+      if (!seen.has(addr)) {
+        seen.add(addr);
+        results.push({ address: addr, networkType: net });
+      }
+    };
 
-    const evmMatches = Array.from(new Set(raw.match(evmRegex) || []));
-    const btcMatches = Array.from(new Set((raw.match(btcRegex) || []).filter((a) => !evmMatches.includes(a))));
-    const solMatches = Array.from(
-      new Set((raw.match(solRegex) || []).filter((a) => !evmMatches.includes(a) && !btcMatches.includes(a)))
+    // Order matters: longer/prefixed formats (Sui 64-hex, BTC, TON, TRON T...) before Solana Base58
+    (raw.match(/\b0x[a-fA-F0-9]{64}\b/g) || []).forEach((a) => pushMatch(a, 'SUI'));
+    (raw.match(/\b0x[a-fA-F0-9]{40}\b/g) || []).forEach((a) => pushMatch(a, 'EVM'));
+    (raw.match(/\b(bc1[a-zA-HJ-NP-Z0-9]{25,62}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\b/g) || []).forEach((a) =>
+      pushMatch(a, 'BITCOIN')
     );
 
-    const results: ExtractedWalletAddress[] = [];
-    evmMatches.forEach((addr) => results.push({ address: addr, networkType: 'EVM' }));
-    solMatches.forEach((addr) => results.push({ address: addr, networkType: 'SOLANA' }));
-    btcMatches.forEach((addr) => results.push({ address: addr, networkType: 'BITCOIN' }));
+    const tonRe = /(?:^|[^A-Za-z0-9_-])((?:EQ|UQ)[A-Za-z0-9_-]{46})(?:$|[^A-Za-z0-9_-])/g;
+    let tonMatch: RegExpExecArray | null;
+    while ((tonMatch = tonRe.exec(raw)) !== null) {
+      if (tonMatch[1]) pushMatch(tonMatch[1], 'TON');
+    }
+
+    (raw.match(/\bT[1-9A-HJ-NP-Za-km-z]{33}\b/g) || []).forEach((a) => pushMatch(a, 'TRON'));
+    (raw.match(/\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/g) || []).forEach((a) => pushMatch(a, 'SOLANA'));
 
     return results;
   },
 
   /**
-   * Scan EVM Multi-Chain balances (ETH, BSC, Polygon, Arbitrum, Base)
+   * Scan EVM Multi-Chain balances (Ethereum, BSC, Polygon, Arbitrum, Base, HyperEVM, Optimism, Avalanche, Berachain, Sonic, Linea)
    */
   async scanEvm(address: string): Promise<{ chains: string[]; tokens: CryptoWalletToken[] }> {
     const cleanAddress = address.trim().toLowerCase();
@@ -657,6 +841,180 @@ export const CryptoWalletService = {
   },
 
   /**
+   * Scan Sui native SUI and stablecoin balances (USDC / USDT) via public fullnode JSON-RPC
+   */
+  async scanSui(address: string): Promise<{ chains: string[]; tokens: CryptoWalletToken[] }> {
+    const cleanAddress = address.trim().toLowerCase();
+    const tokensFound: CryptoWalletToken[] = [];
+    const SUI_RPC_URLS = ['https://fullnode.mainnet.sui.io:443'];
+
+    const KNOWN_SUI_COINS: Record<string, { symbol: string; name: string; coingeckoId: string; decimals: number }> = {
+      '0x2::sui::sui': { symbol: 'SUI', name: 'Sui', coingeckoId: 'sui', decimals: 9 },
+      '0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::usdc': {
+        symbol: 'USDC',
+        name: 'USD Coin (Sui)',
+        coingeckoId: 'usd-coin',
+        decimals: 6,
+      },
+      '0x5d4b302506645c37ff133b98c4b50a5ae14841659738d6d733d59d0d217a93bf::coin::coin': {
+        symbol: 'USDC',
+        name: 'Wormhole USDC (Sui)',
+        coingeckoId: 'usd-coin',
+        decimals: 6,
+      },
+      '0x375f70cf2ae4c00bf37117d0c85a2c71545e6ee05c4a5c7d282cd66a4504b068::usdt::usdt': {
+        symbol: 'USDT',
+        name: 'Tether USD (Sui)',
+        coingeckoId: 'tether',
+        decimals: 6,
+      },
+    };
+
+    try {
+      const balances = await rpcCall<Array<{ coinType: string; totalBalance: string }>>(
+        SUI_RPC_URLS,
+        'suix_getAllBalances',
+        [cleanAddress]
+      );
+      if (Array.isArray(balances)) {
+        for (const item of balances) {
+          const meta = KNOWN_SUI_COINS[(item.coinType || '').toLowerCase()];
+          if (!meta || !item.totalBalance) continue;
+          const bal = Number(BigInt(item.totalBalance)) / 10 ** meta.decimals;
+          if (bal > 0.0001) {
+            tokensFound.push({
+              chain: 'Sui',
+              symbol: meta.symbol,
+              name: meta.name,
+              balance: bal,
+              priceIdr: 0,
+              valueIdr: 0,
+              contractAddress: item.coinType,
+              coingeckoId: meta.coingeckoId,
+            });
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('Sui suix_getAllBalances failed:', e);
+    }
+
+    return {
+      chains: ['Sui'],
+      tokens: tokensFound,
+    };
+  },
+
+  /**
+   * Scan TRON native TRX and TRC-20 USDT balances via TronGrid API
+   */
+  async scanTron(address: string): Promise<{ chains: string[]; tokens: CryptoWalletToken[] }> {
+    const cleanAddress = address.trim();
+    const tokensFound: CryptoWalletToken[] = [];
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+    try {
+      const res = await fetch(`https://api.trongrid.io/v1/accounts/${encodeURIComponent(cleanAddress)}`, {
+        signal: controller.signal,
+      });
+      if (res.ok) {
+        const json = await res.json();
+        const account = Array.isArray(json?.data) ? json.data[0] : null;
+        if (account) {
+          if (typeof account.balance === 'number' && account.balance > 0) {
+            const trxBal = account.balance / 1e6;
+            if (trxBal > 0.0001) {
+              tokensFound.push({
+                chain: 'TRON',
+                symbol: 'TRX',
+                name: 'TRON',
+                balance: trxBal,
+                priceIdr: 0,
+                valueIdr: 0,
+                coingeckoId: 'tron',
+              });
+            }
+          }
+
+          if (Array.isArray(account.trc20)) {
+            const TRON_USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+            for (const entry of account.trc20) {
+              if (entry && entry[TRON_USDT] !== undefined) {
+                const usdtBal = Number(BigInt(entry[TRON_USDT])) / 1e6;
+                if (usdtBal > 0.0001) {
+                  tokensFound.push({
+                    chain: 'TRON',
+                    symbol: 'USDT',
+                    name: 'Tether USD (TRC-20)',
+                    balance: usdtBal,
+                    priceIdr: 0,
+                    valueIdr: 0,
+                    contractAddress: TRON_USDT,
+                    coingeckoId: 'tether',
+                  });
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('TRON scan failed:', e);
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    return {
+      chains: ['TRON'],
+      tokens: tokensFound,
+    };
+  },
+
+  /**
+   * Scan TON native Toncoin balance via TON Center v2 API
+   */
+  async scanTon(address: string): Promise<{ chains: string[]; tokens: CryptoWalletToken[] }> {
+    const cleanAddress = address.trim();
+    const tokensFound: CryptoWalletToken[] = [];
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+    try {
+      const res = await fetch(
+        `https://toncenter.com/api/v2/getAddressBalance?address=${encodeURIComponent(cleanAddress)}`,
+        { signal: controller.signal }
+      );
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.ok && json?.result) {
+          const tonBal = Number(BigInt(String(json.result))) / 1e9;
+          if (tonBal > 0.0001) {
+            tokensFound.push({
+              chain: 'TON',
+              symbol: 'TON',
+              name: 'Toncoin',
+              balance: tonBal,
+              priceIdr: 0,
+              valueIdr: 0,
+              coingeckoId: 'the-open-network',
+            });
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('TON scan failed:', e);
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    return {
+      chains: ['TON'],
+      tokens: tokensFound,
+    };
+  },
+
+  /**
    * Master Scan Function:
    * Detects network, scans on-chain balances, fetches real-time IDR quotes,
    * and calculates total wallet value in IDR.
@@ -676,6 +1034,18 @@ export const CryptoWalletService = {
       tokens = res.tokens;
     } else if (targetNetwork === 'BITCOIN') {
       const res = await this.scanBitcoin(address);
+      chains = res.chains;
+      tokens = res.tokens;
+    } else if (targetNetwork === 'SUI') {
+      const res = await this.scanSui(address);
+      chains = res.chains;
+      tokens = res.tokens;
+    } else if (targetNetwork === 'TRON') {
+      const res = await this.scanTron(address);
+      chains = res.chains;
+      tokens = res.tokens;
+    } else if (targetNetwork === 'TON') {
+      const res = await this.scanTon(address);
       chains = res.chains;
       tokens = res.tokens;
     }

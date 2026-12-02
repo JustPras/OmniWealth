@@ -1,9 +1,9 @@
 [package]
-name = "omniwealth-core"
+name = "rupya-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Pure safe Rust domain engine for OmniWealth"
+description = "Pure safe Rust domain engine for Rupya"
 
 [dependencies]
 bs58.workspace = true

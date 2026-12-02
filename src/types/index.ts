@@ -75,7 +75,7 @@ export interface CryptoAsset {
   chain?: string;
 }
 
-export type CryptoNetworkType = 'EVM' | 'SOLANA' | 'BITCOIN';
+export type CryptoNetworkType = 'EVM' | 'SOLANA' | 'BITCOIN' | 'SUI' | 'TRON' | 'TON';
 
 export interface CryptoWalletToken {
   chain: string;

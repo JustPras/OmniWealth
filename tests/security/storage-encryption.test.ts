@@ -198,3 +198,17 @@ test('8. WebCrypto AES-GCM Wrapping Mempertahankan Master Key Lintas Reload Tanp
   assert.strictEqual(recoveredKey, originalMasterKey, 'Master key harus pulih identik setelah reload');
 });
 
+test('9. Config Plugin ABI Android Membatasi Arsitektur Hanya ke 2 ARM (armeabi-v7a & arm64-v8a)', () => {
+  const withArmArchitecturesOnly = require(path.resolve(process.cwd(), 'plugins', 'withArmArchitecturesOnly.js'));
+  const patched = withArmArchitecturesOnly.applyArmArchitecturesGradleProperties([
+    { type: 'comment', value: 'Default architectures' },
+    { type: 'property', key: 'reactNativeArchitectures', value: 'armeabi-v7a,arm64-v8a,x86,x86_64' },
+    { type: 'property', key: 'hermesEnabled', value: 'true' },
+  ]);
+
+  const archProp = patched.find((p: any) => p.type === 'property' && p.key === 'reactNativeArchitectures');
+  assert.ok(archProp, 'Properti reactNativeArchitectures wajib tetap ada');
+  assert.strictEqual(archProp.value, 'armeabi-v7a,arm64-v8a');
+  assert.ok(!archProp.value.includes('x86'), 'Arsitektur emulator x86/x86_64 tidak boleh ikut di APK rilis');
+});
+

@@ -10,7 +10,7 @@ const wasmPath = path.join(
   'target',
   'wasm32-unknown-unknown',
   'release',
-  'omniwealth_wasm.wasm',
+  'rupya_wasm.wasm',
 );
 const outPath = path.join(repoRoot, 'src', 'rust-bridge', 'wasm-binary.ts');
 
@@ -22,10 +22,10 @@ if (!fs.existsSync(wasmPath)) {
 const bytes = fs.readFileSync(wasmPath);
 const base64 = bytes.toString('base64');
 
-const banner = `// Auto-generated from rust/target/wasm32-unknown-unknown/release/omniwealth_wasm.wasm (${bytes.length} bytes)
+const banner = `// Auto-generated from rust/target/wasm32-unknown-unknown/release/rupya_wasm.wasm (${bytes.length} bytes)
 // Do not edit manually; regenerate via: node rust/scripts/sync-wasm-ts.mjs
-export const OMNIWEALTH_WASM_BYTE_LENGTH = ${bytes.length};
-export const OMNIWEALTH_WASM_BASE64 = '${base64}';
+export const RUPYA_WASM_BYTE_LENGTH = ${bytes.length};
+export const RUPYA_WASM_BASE64 = '${base64}';
 `;
 
 fs.mkdirSync(path.dirname(outPath), { recursive: true });

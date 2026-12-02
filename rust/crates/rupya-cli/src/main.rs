@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-use omniwealth_core::{
+use rupya_core::{
     bank_statement::parse_bank_statement,
     crypto::{decrypt_payload, encrypt_payload_with_iv, hmac_sha256, sha256},
     dispatch::dispatch_json,
@@ -12,7 +12,7 @@ use std::io::{self, Read};
 use std::time::Instant;
 
 fn run_benchmark(iterations: usize) {
-    let secret = "omniwealth-benchmark-key-2026";
+    let secret = "rupya-benchmark-key-2026";
     let iv = "0123456789abcdef0123456789abcdef";
     let payload = r#"{"account":"BCA Tahapan","balance":25500000,"ticker":"BBRI.JK"}"#;
     let stmt = "BCA TAHAPAN\nSaldo Awal : Rp 10.500.000,00\n02/09 TRSF E-BANKING CR 500,000.00 11,000,000.00\n05/09 QRIS KOPI KENANGAN DB 48,500.00 10,951,500.00\nSaldo Akhir : Rp 10.951.500,00";
@@ -79,5 +79,5 @@ fn main() {
         return;
     }
 
-    println!("omniwealth-cli v1.0.0 — usage: omniwealth-cli --bench | omniwealth-cli --op <name>");
+    println!("rupya-cli v1.0.0 — usage: rupya-cli --bench | rupya-cli --op <name>");
 }

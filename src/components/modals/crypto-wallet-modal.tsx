@@ -346,7 +346,7 @@ export const CryptoWalletModal: React.FC<CryptoWalletModalProps> = ({ visible, o
                           >
                             <View style={[styles.chainPillDot, { backgroundColor: theme.tint }]} />
                             <Text style={[styles.detectedPillNetwork, { color: theme.tint }]}>
-                              {item.networkType === 'EVM' ? 'EVM (5 Chain)' : item.networkType}
+                              {item.networkType === 'EVM' ? 'EVM (11 Chain)' : item.networkType}
                             </Text>
                             <Text style={[styles.detectedPillAddress, { color: theme.textMuted }]}>
                               {CryptoWalletService.truncateAddress(item.address, 5, 4)}
@@ -389,10 +389,20 @@ export const CryptoWalletModal: React.FC<CryptoWalletModalProps> = ({ visible, o
                     Pilih Jaringan Blockchain
                   </Text>
                   <View style={styles.networkRow}>
-                    {(['EVM', 'SOLANA', 'BITCOIN'] as CryptoNetworkType[]).map((net) => {
+                    {(['EVM', 'SOLANA', 'BITCOIN', 'SUI', 'TRON', 'TON'] as CryptoNetworkType[]).map((net) => {
                       const isActive = networkType === net;
                       const label =
-                        net === 'EVM' ? 'EVM Multi-Chain' : net === 'SOLANA' ? 'Solana' : 'Bitcoin';
+                        net === 'EVM'
+                          ? 'EVM (11)'
+                          : net === 'SOLANA'
+                          ? 'Solana'
+                          : net === 'BITCOIN'
+                          ? 'Bitcoin'
+                          : net === 'SUI'
+                          ? 'Sui'
+                          : net === 'TRON'
+                          ? 'TRON'
+                          : 'TON';
                       return (
                         <Pressable
                           key={net}
@@ -429,7 +439,7 @@ export const CryptoWalletModal: React.FC<CryptoWalletModalProps> = ({ visible, o
                   {networkType === 'EVM' && (
                     <View style={styles.networkSubNote}>
                       <Text style={[styles.networkSubNoteText, { color: theme.textFaint }]}>
-                        Mendukung 5 chain sekaligus: Ethereum, BSC, Polygon, Arbitrum & Base
+                        Memindai 11 chain sekaligus: Ethereum, BSC, Polygon, Arbitrum, Base, HyperEVM, Optimism, Avalanche, Berachain, Sonic &amp; Linea
                       </Text>
                     </View>
                   )}
@@ -459,10 +469,16 @@ export const CryptoWalletModal: React.FC<CryptoWalletModalProps> = ({ visible, o
                       style={[...inputStyle, styles.addressInput]}
                       placeholder={
                         networkType === 'EVM'
-                          ? '0x...'
+                          ? '0x... (40 hex)'
                           : networkType === 'SOLANA'
                           ? 'Alamat Solana Base58...'
-                          : 'bc1... atau 1... atau 3...'
+                          : networkType === 'BITCOIN'
+                          ? 'bc1... atau 1... atau 3...'
+                          : networkType === 'SUI'
+                          ? '0x... (64 hex)'
+                          : networkType === 'TRON'
+                          ? 'T... (34 karakter TRC-20)'
+                          : 'EQ... atau UQ... (TON)'
                       }
                       placeholderTextColor={theme.textFaint}
                       value={address}
@@ -793,11 +809,14 @@ const styles = StyleSheet.create({
   },
   networkRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: space.xs,
     marginBottom: space.xs,
   },
   networkTab: {
-    flex: 1,
+    minWidth: '30%',
+    flexGrow: 1,
+    flexBasis: '30%',
     minHeight: 40,
     paddingHorizontal: space.xs,
     borderRadius: radius.md,
