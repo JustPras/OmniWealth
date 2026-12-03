@@ -17,6 +17,7 @@ import {
   isDarkTheme,
   radius,
   space,
+  shadow,
   fontSansSemiBold,
   fontSansExtraBold,
 } from '../../theme/tokens';
@@ -41,16 +42,17 @@ function describeBalanceImpact(tx: Transaction): string {
     return `${formatIDR(amt)} dikembalikan ke ${accountName} dan dikurangi dari ${dest}.`;
   }
   if (tx.type === 'INCOME') {
-    return `${formatIDR(amt)} dikurangi kembali dari ${accountName}.`;
+    return `${formatIDR(amt)} dikurangi kembali dari saldo ${accountName}.`;
   }
   return `${formatIDR(amt)} dikembalikan ke saldo ${accountName}.`;
 }
 
 /**
  * Apple HIG Action Sheet for deleting 1 or N transactions.
- * Uses Liquid Glass solely on this floating functional surface (`liquid-glass.md`),
- * places the destructive action at the top (`action-sheets.md`),
- * pairs color with an icon (`accessibility.md`), and separates Cancel at the bottom.
+ * - Per `liquid-glass.md > React Native`: real `BlurView` + translucent fill on iOS/Web,
+ *   opaque elevated dark/light surface with high-contrast scrim on Android (avoids blur bleed-through).
+ * - Per `accessibility.md > Vision`: >= 4.5:1 body contrast, 54pt hit targets, icon paired with red color.
+ * - Per `action-sheets.md > Best practices`: destructive option at top, separate Cancel at bottom.
  */
 export const TransactionActionSheet: React.FC<TransactionActionSheetProps> = ({
   visible,
@@ -80,15 +82,29 @@ export const TransactionActionSheet: React.FC<TransactionActionSheetProps> = ({
   const impactNote = !isBulk && transaction ? describeBalanceImpact(transaction) : null;
 
   const isInc = transaction?.type === 'INCOME';
-  const isTransfer = Boolean(transaction && (transaction.type === 'TRANSFER' || transaction.isInternalTransfer));
+  const isTransfer = Boolean(
+    transaction && (transaction.type === 'TRANSFER' || transaction.isInternalTransfer)
+  );
   const formattedAmount = transaction
     ? `${isTransfer ? '⇄ ' : isInc ? '+' : '−'}${formatIDR(Math.abs(transaction.amount))}`
     : null;
 
-  const sheetSurfaceStyle = {
-    backgroundColor: Platform.OS === 'web' ? theme.glass.frost : undefined,
-    borderColor: theme.rim.mid,
-  };
+  // Solid opaque elevated surface on Android so underlying ledger text never bleeds through.
+  // Regular translucent fill + BlurView on iOS/Web per `liquid-glass.md > React Native`.
+  const backdropColor = isDark ? 'rgba(0, 0, 0, 0.76)' : 'rgba(0, 0, 0, 0.42)';
+  const sheetBg =
+    Platform.OS === 'ios'
+      ? isDark
+        ? 'rgba(30, 30, 32, 0.88)'
+        : 'rgba(255, 255, 255, 0.90)'
+      : Platform.OS === 'web'
+        ? theme.glass.frost
+        : theme.cardElevated; // #2C2C2E dark / #F2F2F7? Wait: use #FFFFFF in light so Android sheet pops crisply!
+  const resolvedSheetBg =
+    Platform.OS === 'android' ? (isDark ? '#242426' : '#FFFFFF') : sheetBg;
+  const insetBoxBg = isDark ? theme.card : theme.cardElevated;
+  const cancelBg = isDark ? '#242426' : '#FFFFFF';
+  const borderCol = isDark ? 'rgba(255, 255, 255, 0.12)' : theme.cardBorder;
 
   return (
     <Modal
@@ -98,7 +114,7 @@ export const TransactionActionSheet: React.FC<TransactionActionSheetProps> = ({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, { backgroundColor: backdropColor }]}>
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={onClose}
@@ -112,11 +128,20 @@ export const TransactionActionSheet: React.FC<TransactionActionSheetProps> = ({
             { paddingBottom: Math.max(insets.bottom, 16) + 8 },
           ]}
         >
-          {/* Primary Action Group (Floating Liquid Glass Functional Layer) */}
-          <View style={[styles.groupCard, sheetSurfaceStyle]}>
-            {Platform.OS !== 'web' && (
+          {/* Primary Action Card */}
+          <View
+            style={[
+              styles.groupCard,
+              shadow.e2,
+              {
+                backgroundColor: resolvedSheetBg,
+                borderColor: borderCol,
+              },
+            ]}
+          >
+            {Platform.OS === 'ios' && (
               <BlurView
-                intensity={isDark ? 65 : 75}
+                intensity={isDark ? 70 : 80}
                 tint={isDark ? 'dark' : 'light'}
                 style={StyleSheet.absoluteFill}
               />
@@ -130,7 +155,7 @@ export const TransactionActionSheet: React.FC<TransactionActionSheetProps> = ({
               <View style={styles.headerTopRow}>
                 <Text
                   style={[styles.title, { color: theme.text }]}
-                  numberOfLines={2}
+                  numberOfLines={3}
                 >
                   {headerTitle}
                 </Text>
@@ -155,9 +180,17 @@ export const TransactionActionSheet: React.FC<TransactionActionSheetProps> = ({
               ) : null}
 
               {impactNote ? (
-                <View style={[styles.impactPill, { backgroundColor: theme.tintSoft }]}>
-                  <Icon name="RefreshCw" size={13} color={theme.tintText} />
-                  <Text style={[styles.impactText, { color: theme.tintText }]}>
+                <View
+                  style={[
+                    styles.impactPill,
+                    {
+                      backgroundColor: insetBoxBg,
+                      borderColor: theme.hairline,
+                    },
+                  ]}
+                >
+                  <Icon name="RefreshCw" size={14} color={theme.tintText} />
+                  <Text style={[styles.impactText, { color: theme.text }]}>
                     {impactNote}
                   </Text>
                 </View>
@@ -189,10 +222,11 @@ export const TransactionActionSheet: React.FC<TransactionActionSheetProps> = ({
             accessibilityLabel="Batal"
             style={({ pressed }) => [
               styles.cancelCard,
+              shadow.e2,
               {
-                backgroundColor: theme.card,
-                borderColor: theme.rim.mid,
-                opacity: pressed ? 0.82 : 1,
+                backgroundColor: cancelBg,
+                borderColor: borderCol,
+                opacity: pressed ? 0.85 : 1,
               },
             ]}
           >
@@ -207,7 +241,6 @@ export const TransactionActionSheet: React.FC<TransactionActionSheetProps> = ({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'flex-end',
   },
   sheetContainer: {
@@ -216,8 +249,9 @@ const styles = StyleSheet.create({
   },
   groupCard: {
     borderRadius: radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     overflow: 'hidden',
+    elevation: 18,
   },
   grabberWrap: {
     alignItems: 'center',
@@ -226,9 +260,9 @@ const styles = StyleSheet.create({
   },
   grabber: {
     width: 36,
-    height: 5,
+    height: 4,
     borderRadius: 999,
-    opacity: 0.45,
+    opacity: 0.5,
   },
   headerBlock: {
     paddingHorizontal: space.lg,
@@ -256,22 +290,23 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 13,
     lineHeight: 18,
-    marginTop: 4,
+    marginTop: 5,
   },
   impactPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginTop: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: radius.sm,
+    gap: 8,
+    marginTop: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   impactText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: fontSansSemiBold,
-    lineHeight: 16,
+    lineHeight: 18,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
@@ -291,9 +326,10 @@ const styles = StyleSheet.create({
   cancelCard: {
     minHeight: 54,
     borderRadius: radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    elevation: 16,
   },
   cancelLabel: {
     fontSize: 17,

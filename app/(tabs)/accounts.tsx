@@ -1032,12 +1032,21 @@ export default function AccountsScreen() {
           style={[
             styles.floatingBar,
             {
-              backgroundColor: Platform.OS === 'web' ? theme.glass.frost : undefined,
-              borderColor: theme.rim.mid,
+              backgroundColor:
+                Platform.OS === 'ios'
+                  ? isDark
+                    ? 'rgba(30, 30, 32, 0.88)'
+                    : 'rgba(255, 255, 255, 0.90)'
+                  : Platform.OS === 'web'
+                    ? theme.glass.frost
+                    : isDark
+                      ? '#242426'
+                      : '#FFFFFF',
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : theme.cardBorder,
             },
           ]}
         >
-          {Platform.OS !== 'web' && (
+          {Platform.OS === 'ios' && (
             <BlurView
               intensity={isDark ? 65 : 75}
               tint={isDark ? 'dark' : 'light'}
@@ -1088,12 +1097,21 @@ export default function AccountsScreen() {
           style={[
             styles.floatingBar,
             {
-              backgroundColor: Platform.OS === 'web' ? theme.glass.frost : undefined,
-              borderColor: theme.rim.mid,
+              backgroundColor:
+                Platform.OS === 'ios'
+                  ? isDark
+                    ? 'rgba(30, 30, 32, 0.88)'
+                    : 'rgba(255, 255, 255, 0.90)'
+                  : Platform.OS === 'web'
+                    ? theme.glass.frost
+                    : isDark
+                      ? '#242426'
+                      : '#FFFFFF',
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : theme.cardBorder,
             },
           ]}
         >
-          {Platform.OS !== 'web' && (
+          {Platform.OS === 'ios' && (
             <BlurView
               intensity={isDark ? 65 : 75}
               tint={isDark ? 'dark' : 'light'}
@@ -1424,7 +1442,7 @@ const styles = StyleSheet.create({
     bottom: 92,
     minHeight: 56,
     borderRadius: radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     paddingHorizontal: 16,
     paddingVertical: 8,
     flexDirection: 'row',
@@ -1432,6 +1450,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
     overflow: 'hidden',
+    elevation: 16,
   },
   floatingBarTitle: {
     flex: 1,
