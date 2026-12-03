@@ -76,6 +76,9 @@ interface WealthContextType {
   refreshMarketPrices: (isSilent?: boolean) => Promise<void>;
   addAccount: (account: Omit<Account, 'id'>) => Promise<void>;
   updateAccountBalance: (id: string, delta: number, description: string, type: 'INCOME' | 'EXPENSE') => Promise<void>;
+  deleteTransaction: (id: string) => Promise<void>;
+  deleteTransactions: (ids: string[]) => Promise<Transaction[]>;
+  restoreTransactions: (txs: Transaction[]) => Promise<void>;
   applyMutationText: (text: string, sourceApp?: string) => Promise<BankMutationResult>;
   confirmBrokerTrades: (result: BrokerExtractionResult, targetRdnId?: string) => Promise<{ success: boolean; message: string }>;
   saveStock: (stock: Omit<StockAsset, 'id'>, id?: string) => Promise<void>;
@@ -149,6 +152,7 @@ export const WealthProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     let isMounted = true;
     const hydrate = async () => {
       try {
+        await StorageService.preloadHydrationCache();
         const [
           storedAccounts,
           storedStocks,
@@ -203,6 +207,8 @@ export const WealthProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       } catch (e) {
         console.warn('Hydration error:', e);
         if (isMounted) setIsHydrated(true);
+      } finally {
+        StorageService.clearHydrationCache();
       }
     };
     hydrate();
@@ -503,6 +509,110 @@ export const WealthProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       });
     },
     []
+  );
+
+  const applyAccountBalanceDelta = useCallback(
+    (targetTxs: Transaction[], direction: 1 | -1) => {
+      if (targetTxs.length === 0) return;
+
+      const deltaByAccountId = new Map<string, number>();
+      for (const tx of targetTxs) {
+        const amt = Math.abs(Number(tx.amount) || 0);
+        if (amt === 0) continue;
+        const isTransfer = tx.type === 'TRANSFER' || Boolean(tx.isInternalTransfer);
+
+        if (isTransfer) {
+          if (tx.accountId) {
+            deltaByAccountId.set(
+              tx.accountId,
+              (deltaByAccountId.get(tx.accountId) ?? 0) + direction * -amt
+            );
+          }
+          if (tx.destinationAccountId) {
+            deltaByAccountId.set(
+              tx.destinationAccountId,
+              (deltaByAccountId.get(tx.destinationAccountId) ?? 0) + direction * amt
+            );
+          }
+        } else if (tx.type === 'EXPENSE' && tx.accountId) {
+          deltaByAccountId.set(
+            tx.accountId,
+            (deltaByAccountId.get(tx.accountId) ?? 0) + direction * -amt
+          );
+        } else if (tx.type === 'INCOME' && tx.accountId) {
+          deltaByAccountId.set(
+            tx.accountId,
+            (deltaByAccountId.get(tx.accountId) ?? 0) + direction * amt
+          );
+        }
+      }
+
+      if (deltaByAccountId.size === 0) return;
+
+      setAccounts((prev) => {
+        const updated = prev.map((a) => {
+          const delta = deltaByAccountId.get(a.id) ?? 0;
+          if (delta === 0) return a;
+          return {
+            ...a,
+            balance: Math.max(0, (Number(a.balance) || 0) + delta),
+            updatedAt: new Date().toISOString(),
+          };
+        });
+        StorageService.saveAccounts(updated);
+        return updated;
+      });
+    },
+    []
+  );
+
+  const deleteTransactions = useCallback(
+    async (txIds: string[]): Promise<Transaction[]> => {
+      if (txIds.length === 0) return [];
+      const idSet = new Set(txIds);
+      const removed = transactions.filter((t) => idSet.has(t.id));
+      if (removed.length === 0) return [];
+
+      triggerHaptic('medium');
+      applyAccountBalanceDelta(removed, -1);
+
+      setTransactions((prev) => {
+        const updated = prev.filter((t) => !idSet.has(t.id));
+        StorageService.saveTransactions(updated);
+        return updated;
+      });
+
+      return removed;
+    },
+    [transactions, applyAccountBalanceDelta]
+  );
+
+  const restoreTransactions = useCallback(
+    async (txsToRestore: Transaction[]) => {
+      if (txsToRestore.length === 0) return;
+
+      triggerHaptic('success');
+      applyAccountBalanceDelta(txsToRestore, 1);
+
+      setTransactions((prev) => {
+        const existingIds = new Set(prev.map((t) => t.id));
+        const uniqueToRestore = txsToRestore.filter((t) => !existingIds.has(t.id));
+        if (uniqueToRestore.length === 0) return prev;
+        const updated = [...uniqueToRestore, ...prev].sort(
+          (a, b) => new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime()
+        );
+        StorageService.saveTransactions(updated);
+        return updated;
+      });
+    },
+    [applyAccountBalanceDelta]
+  );
+
+  const deleteTransaction = useCallback(
+    async (txId: string) => {
+      await deleteTransactions([txId]);
+    },
+    [deleteTransactions]
   );
 
   // 6. Bank Mutation Processing (Pilar 1 & Pilar 2: Smart Internal Transfer Matching)
@@ -1781,6 +1891,9 @@ export const WealthProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       refreshMarketPrices,
       addAccount,
       updateAccountBalance,
+      deleteTransaction,
+      deleteTransactions,
+      restoreTransactions,
       applyMutationText,
       confirmBrokerTrades,
       saveStock,
@@ -1845,6 +1958,9 @@ export const WealthProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       refreshMarketPrices,
       addAccount,
       updateAccountBalance,
+      deleteTransaction,
+      deleteTransactions,
+      restoreTransactions,
       applyMutationText,
       confirmBrokerTrades,
       saveStock,

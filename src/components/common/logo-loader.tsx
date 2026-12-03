@@ -60,45 +60,79 @@ export const NexusSweepLogo: React.FC<NexusSweepLogoProps> = ({
   const entranceScale = useRef(new Animated.Value(mode === 'once' ? 0.92 : 1)).current;
   const finishedRef = useRef(false);
 
+  const donutRef = useRef<any>(null);
+  const bottomLeftRef = useRef<any>(null);
+  const bottomRightRef = useRef<any>(null);
+  const wingLeftRef = useRef<any>(null);
+  const wingRightRef = useRef<any>(null);
+
   useEffect(() => {
     let mounted = true;
     let rafId: number | null = null;
     let finishTimer: ReturnType<typeof setTimeout> | null = null;
-    let lastTs = 0;
-    let elapsed = 0;
+    let startTs = 0;
+
+    const applyDirectSvgFrame = (p: number): boolean => {
+      const dRef = donutRef.current;
+      if (!dRef || typeof dRef.setNativeProps !== 'function') {
+        return false;
+      }
+      const pd = cubicOut(p / 0.36);
+      const pb = cubicOut((p - 0.14) / 0.34);
+      const pw = cubicOut((p - 0.32) / 0.62);
+
+      dRef.setNativeProps({
+        strokeDashoffset: DONUT_CIRCUMFERENCE * (1 - pd),
+        strokeOpacity: pd > 0.005 ? 1 : 0,
+      });
+      const bOffset = BOTTOM_HALF_ARC_LEN * (1 - pb);
+      const bOpacity = pb > 0.005 ? (color ? 0.95 : 1) : 0;
+      bottomLeftRef.current?.setNativeProps?.({ strokeDashoffset: bOffset, strokeOpacity: bOpacity });
+      bottomRightRef.current?.setNativeProps?.({ strokeDashoffset: bOffset, strokeOpacity: bOpacity });
+
+      const wOffset = WING_ARC_LEN * (1 - pw);
+      wingLeftRef.current?.setNativeProps?.({
+        strokeDashoffset: wOffset,
+        strokeOpacity: pw > 0.005 ? (color ? 0.8 : 1) : 0,
+      });
+      wingRightRef.current?.setNativeProps?.({
+        strokeDashoffset: wOffset,
+        strokeOpacity: pw > 0.005 ? (color ? 0.6 : 1) : 0,
+      });
+      return true;
+    };
 
     if (mode === 'once') {
       finishedRef.current = false;
-      setProgress(0);
+      if (!applyDirectSvgFrame(0)) {
+        setProgress(0);
+      }
       Animated.parallel([
         Animated.timing(entranceOpacity, {
           toValue: 1,
-          duration: 180,
+          duration: 150,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(entranceScale, {
           toValue: 1,
-          duration: 240,
+          duration: 200,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
       ]).start();
 
-      const totalMs = Math.max(900, initialDurationRef.current);
+      const totalMs = Math.max(600, initialDurationRef.current);
       const tick = (ts: number) => {
         if (!mounted) return;
-        if (lastTs === 0) {
-          lastTs = ts;
-          rafId = requestAnimationFrame(tick);
-          return;
+        if (startTs === 0) {
+          startTs = ts;
         }
-        // Clamp dt <= 34ms so JS hydration spikes never skip sweep animation frames
-        const dt = Math.min(34, Math.max(0, ts - lastTs));
-        lastTs = ts;
-        elapsed += dt;
-        const p = clamp01(elapsed / totalMs);
-        setProgress(p);
+        // Track real wall-clock elapsed time so JS hydration work never stretches sweep into slow-motion
+        const p = clamp01((ts - startTs) / totalMs);
+        if (!applyDirectSvgFrame(p)) {
+          setProgress(p);
+        }
         onProgressRef.current?.(p);
 
         if (p < 1) {
@@ -107,15 +141,11 @@ export const NexusSweepLogo: React.FC<NexusSweepLogoProps> = ({
           finishedRef.current = true;
           finishTimer = setTimeout(() => {
             if (mounted) onFinishRef.current?.();
-          }, 120);
+          }, 80);
         }
       };
 
-      // Defer 2 frames so Frame 0 mounts cleanly before starting timer progression
-      const bootRaf = requestAnimationFrame(() => {
-        if (!mounted) return;
-        rafId = requestAnimationFrame(tick);
-      });
+      const bootRaf = requestAnimationFrame(tick);
 
       return () => {
         mounted = false;
@@ -128,16 +158,13 @@ export const NexusSweepLogo: React.FC<NexusSweepLogoProps> = ({
     const loopMs = Math.max(900, duration);
     const loopTick = (ts: number) => {
       if (!mounted) return;
-      if (lastTs === 0) {
-        lastTs = ts;
-        rafId = requestAnimationFrame(loopTick);
-        return;
+      if (startTs === 0) {
+        startTs = ts;
       }
-      const dt = Math.min(34, Math.max(0, ts - lastTs));
-      lastTs = ts;
-      elapsed = (elapsed + dt) % loopMs;
-      const p = clamp01(elapsed / loopMs);
-      setProgress(p);
+      const p = clamp01(((ts - startTs) % loopMs) / loopMs);
+      if (!applyDirectSvgFrame(p)) {
+        setProgress(p);
+      }
       onProgressRef.current?.(p);
       rafId = requestAnimationFrame(loopTick);
     };
@@ -147,7 +174,7 @@ export const NexusSweepLogo: React.FC<NexusSweepLogoProps> = ({
       mounted = false;
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, [mode, duration, entranceOpacity, entranceScale]);
+  }, [mode, duration, color, entranceOpacity, entranceScale]);
 
   useEffect(() => {
     if (!spin) {
@@ -211,75 +238,71 @@ export const NexusSweepLogo: React.FC<NexusSweepLogoProps> = ({
       >
         <Svg viewBox="190 190 644 644" width={size} height={size}>
           {/* Center Donut */}
-          {pDonut > 0.005 ? (
-            <Circle
-              cx="511.5"
-              cy="511.5"
-              r="53.5"
-              fill="none"
-              stroke={coreColor}
-              strokeWidth="37"
-              strokeDasharray={`${DONUT_CIRCUMFERENCE} ${DONUT_CIRCUMFERENCE}`}
-              strokeDashoffset={donutDashOffset}
-              rotation={-90}
-              origin="511.5, 511.5"
-              strokeLinecap="butt"
-            />
-          ) : null}
+          <Circle
+            ref={donutRef}
+            cx="511.5"
+            cy="511.5"
+            r="53.5"
+            fill="none"
+            stroke={coreColor}
+            strokeWidth="37"
+            strokeOpacity={pDonut > 0.005 ? 1 : 0}
+            strokeDasharray={`${DONUT_CIRCUMFERENCE} ${DONUT_CIRCUMFERENCE}`}
+            strokeDashoffset={donutDashOffset}
+            rotation={-90}
+            origin="511.5, 511.5"
+            strokeLinecap="butt"
+          />
 
           {/* Bottom Convergence Arc (sweeps outward symmetrically from bottom center) */}
-          {pBottom > 0.005 ? (
-            <>
-              <Path
-                d="M 511.5 731.75 A 220.25 220.25 0 0 1 394.8 698.3"
-                fill="none"
-                stroke={bottomColor}
-                strokeWidth="71.5"
-                strokeOpacity={color ? 0.95 : 1}
-                strokeDasharray={`${BOTTOM_HALF_ARC_LEN} ${BOTTOM_HALF_ARC_LEN}`}
-                strokeDashoffset={bottomDashOffset}
-                strokeLinecap="butt"
-              />
-              <Path
-                d="M 511.5 731.75 A 220.25 220.25 0 0 0 628.2 698.3"
-                fill="none"
-                stroke={bottomColor}
-                strokeWidth="71.5"
-                strokeOpacity={color ? 0.95 : 1}
-                strokeDasharray={`${BOTTOM_HALF_ARC_LEN} ${BOTTOM_HALF_ARC_LEN}`}
-                strokeDashoffset={bottomDashOffset}
-                strokeLinecap="butt"
-              />
-            </>
-          ) : null}
+          <Path
+            ref={bottomLeftRef}
+            d="M 511.5 731.75 A 220.25 220.25 0 0 1 394.8 698.3"
+            fill="none"
+            stroke={bottomColor}
+            strokeWidth="71.5"
+            strokeOpacity={pBottom > 0.005 ? (color ? 0.95 : 1) : 0}
+            strokeDasharray={`${BOTTOM_HALF_ARC_LEN} ${BOTTOM_HALF_ARC_LEN}`}
+            strokeDashoffset={bottomDashOffset}
+            strokeLinecap="butt"
+          />
+          <Path
+            ref={bottomRightRef}
+            d="M 511.5 731.75 A 220.25 220.25 0 0 0 628.2 698.3"
+            fill="none"
+            stroke={bottomColor}
+            strokeWidth="71.5"
+            strokeOpacity={pBottom > 0.005 ? (color ? 0.95 : 1) : 0}
+            strokeDasharray={`${BOTTOM_HALF_ARC_LEN} ${BOTTOM_HALF_ARC_LEN}`}
+            strokeDashoffset={bottomDashOffset}
+            strokeLinecap="butt"
+          />
 
           {/* Upper Left Wing */}
-          {pWings > 0.005 ? (
-            <Path
-              d="M 359.9 671.3 A 220.25 220.25 0 0 1 482.0 293.2"
-              fill="none"
-              stroke={wingLeftColor}
-              strokeWidth="71.5"
-              strokeOpacity={color ? 0.8 : 1}
-              strokeDasharray={`${WING_ARC_LEN} ${WING_ARC_LEN}`}
-              strokeDashoffset={wingDashOffset}
-              strokeLinecap="butt"
-            />
-          ) : null}
+          <Path
+            ref={wingLeftRef}
+            d="M 359.9 671.3 A 220.25 220.25 0 0 1 482.0 293.2"
+            fill="none"
+            stroke={wingLeftColor}
+            strokeWidth="71.5"
+            strokeOpacity={pWings > 0.005 ? (color ? 0.8 : 1) : 0}
+            strokeDasharray={`${WING_ARC_LEN} ${WING_ARC_LEN}`}
+            strokeDashoffset={wingDashOffset}
+            strokeLinecap="butt"
+          />
 
           {/* Upper Right Wing */}
-          {pWings > 0.005 ? (
-            <Path
-              d="M 663.1 671.3 A 220.25 220.25 0 0 0 541.0 293.2"
-              fill="none"
-              stroke={wingRightColor}
-              strokeWidth="71.5"
-              strokeOpacity={color ? 0.6 : 1}
-              strokeDasharray={`${WING_ARC_LEN} ${WING_ARC_LEN}`}
-              strokeDashoffset={wingDashOffset}
-              strokeLinecap="butt"
-            />
-          ) : null}
+          <Path
+            ref={wingRightRef}
+            d="M 663.1 671.3 A 220.25 220.25 0 0 0 541.0 293.2"
+            fill="none"
+            stroke={wingRightColor}
+            strokeWidth="71.5"
+            strokeOpacity={pWings > 0.005 ? (color ? 0.6 : 1) : 0}
+            strokeDasharray={`${WING_ARC_LEN} ${WING_ARC_LEN}`}
+            strokeDashoffset={wingDashOffset}
+            strokeLinecap="butt"
+          />
         </Svg>
       </Animated.View>
     </Animated.View>

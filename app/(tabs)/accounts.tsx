@@ -11,6 +11,7 @@ import {
   Platform,
   Alert,
 } from 'react-native';
+import { BlurView } from 'expo-blur';
 import { Icon } from '../../src/components/common/icon';
 import { HeaderBar } from '../../src/components/layout/header-bar';
 import { GlassCard } from '../../src/components/common/glass-card';
@@ -26,13 +27,23 @@ import { BankAutoSyncModal } from '../../src/components/modals/bank-auto-sync-mo
 import { BankStatementModal } from '../../src/components/modals/bank-statement-modal';
 import { LiabilityModal } from '../../src/components/modals/liability-modal';
 import { PayLiabilityModal } from '../../src/components/modals/pay-liability-modal';
+import { TransactionActionSheet } from '../../src/components/modals/transaction-action-sheet';
 import { CryptoWalletService } from '../../src/services/crypto-wallet-service';
 import { NativeNotificationListener } from '../../src/services/native-notification-listener';
 import { useWealth } from '../../src/store/wealth-context';
 import { formatIDR, formatDate } from '../../src/utils/format';
 import { triggerHaptic } from '../../src/utils/haptics';
-import { BankMutationResult, Liability } from '../../src/types';
-import { space, radius, useTheme, font, fontDisplay, fontSansExtraBold } from '../../src/theme/tokens';
+import { BankMutationResult, Liability, Transaction } from '../../src/types';
+import {
+  space,
+  radius,
+  useTheme,
+  isDarkTheme,
+  font,
+  fontDisplay,
+  fontSansSemiBold,
+  fontSansExtraBold,
+} from '../../src/theme/tokens';
 
 type TxFilter = 'ALL' | 'INCOME' | 'EXPENSE' | 'TRANSFER';
 type CategoryFilter = 'ALL' | 'BANK' | 'RDN' | 'E-WALLET' | 'CRYPTO' | 'LIABILITIES';
@@ -70,6 +81,8 @@ export default function AccountsScreen() {
     totalLiabilities,
     transactions,
     applyMutationText,
+    deleteTransactions,
+    restoreTransactions,
     cryptoWallets,
     syncCryptoWallet,
     deleteCryptoWallet,
@@ -93,6 +106,14 @@ export default function AccountsScreen() {
   const [selectedTxFilter, setSelectedTxFilter] = useState<TxFilter>('ALL');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<CategoryFilter>('ALL');
   const [nativeNotifPermGranted, setNativeNotifPermGranted] = useState(false);
+
+  // Apple HIG Transaction Deletion & Edit Mode state
+  const [activeTxForSheet, setActiveTxForSheet] = useState<Transaction | null>(null);
+  const [isEditingHistory, setIsEditingHistory] = useState(false);
+  const [selectedTxIds, setSelectedTxIds] = useState<string[]>([]);
+  const [bulkSheetVisible, setBulkSheetVisible] = useState(false);
+  const [undoBatch, setUndoBatch] = useState<Transaction[]>([]);
+  const isDark = isDarkTheme(theme);
 
   const refreshNativePermission = useCallback(async () => {
     if (!NativeNotificationListener.isSupported()) return;
@@ -131,6 +152,62 @@ export default function AccountsScreen() {
     }
     return transactions.filter((tx) => tx.type === selectedTxFilter && !tx.isInternalTransfer);
   }, [transactions, selectedTxFilter]);
+
+  const visibleTransactions = useMemo(
+    () => filteredTransactions.slice(0, 12),
+    [filteredTransactions]
+  );
+
+  const toggleEditMode = useCallback(() => {
+    triggerHaptic('selection');
+    setIsEditingHistory((prev) => {
+      if (prev) setSelectedTxIds([]);
+      return !prev;
+    });
+  }, []);
+
+  const toggleSelectTx = useCallback((txId: string) => {
+    triggerHaptic('selection');
+    setSelectedTxIds((prev) =>
+      prev.includes(txId) ? prev.filter((id) => id !== txId) : [...prev, txId]
+    );
+  }, []);
+
+  const toggleSelectAllVisible = useCallback(() => {
+    triggerHaptic('selection');
+    const visibleIds = visibleTransactions.map((t) => t.id);
+    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedTxIds.includes(id));
+    setSelectedTxIds(allSelected ? [] : visibleIds);
+  }, [visibleTransactions, selectedTxIds]);
+
+  const handleConfirmSingleDelete = useCallback(async () => {
+    if (!activeTxForSheet) return;
+    const target = activeTxForSheet;
+    setActiveTxForSheet(null);
+    const removed = await deleteTransactions([target.id]);
+    if (removed.length > 0) {
+      setUndoBatch(removed);
+    }
+  }, [activeTxForSheet, deleteTransactions]);
+
+  const handleConfirmBulkDelete = useCallback(async () => {
+    if (selectedTxIds.length === 0) return;
+    const ids = [...selectedTxIds];
+    setBulkSheetVisible(false);
+    setSelectedTxIds([]);
+    setIsEditingHistory(false);
+    const removed = await deleteTransactions(ids);
+    if (removed.length > 0) {
+      setUndoBatch(removed);
+    }
+  }, [selectedTxIds, deleteTransactions]);
+
+  const handleUndoDelete = useCallback(async () => {
+    if (undoBatch.length === 0) return;
+    const toRestore = [...undoBatch];
+    setUndoBatch([]);
+    await restoreTransactions(toRestore);
+  }, [undoBatch, restoreTransactions]);
 
   const handleProcessMutation = async (customText?: string) => {
     const textToProcess = customText || parserText;
@@ -732,6 +809,25 @@ export default function AccountsScreen() {
           <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
             Riwayat Mutasi
           </Text>
+          {visibleTransactions.length > 0 ? (
+            <Pressable
+              onPress={toggleEditMode}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={isEditingHistory ? 'Selesai mengatur mutasi' : 'Atur riwayat mutasi'}
+              style={({ pressed }) => [
+                styles.editModeBtn,
+                {
+                  backgroundColor: isEditingHistory ? theme.tintSoft : 'transparent',
+                  opacity: pressed ? 0.72 : 1,
+                },
+              ]}
+            >
+              <Text style={[styles.editModeBtnText, { color: theme.tintText }]}>
+                {isEditingHistory ? 'Selesai' : 'Atur'}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <LiquidSegmentControl<TxFilter>
@@ -742,11 +838,37 @@ export default function AccountsScreen() {
             { key: 'TRANSFER', label: 'Transfer' },
           ]}
           activeKey={selectedTxFilter}
-          onSelect={setSelectedTxFilter}
+          onSelect={(next) => {
+            setSelectedTxFilter(next);
+            setSelectedTxIds([]);
+          }}
           height={32}
           fontSize={12}
           style={{ marginBottom: 12 }}
         />
+
+        {isEditingHistory && visibleTransactions.length > 0 ? (
+          <View style={styles.editToolbar}>
+            <Pressable
+              onPress={toggleSelectAllVisible}
+              accessibilityRole="button"
+              accessibilityLabel="Pilih semua mutasi yang tampil"
+              style={({ pressed }) => [
+                styles.editToolbarBtn,
+                { opacity: pressed ? 0.72 : 1 },
+              ]}
+            >
+              <Text style={[styles.editToolbarText, { color: theme.tintText }]}>
+                {visibleTransactions.every((t) => selectedTxIds.includes(t.id))
+                  ? 'Batal Pilih Semua'
+                  : `Pilih Semua (${visibleTransactions.length})`}
+              </Text>
+            </Pressable>
+            <Text style={[styles.editCountText, { color: theme.textMuted }]}>
+              {selectedTxIds.length} dipilih
+            </Text>
+          </View>
+        ) : null}
 
         {filteredTransactions.length === 0 ? (
           <GlassCard level="base" style={styles.emptyCard}>
@@ -756,14 +878,61 @@ export default function AccountsScreen() {
           </GlassCard>
         ) : (
           <GlassCard level="base" noPadding>
-            {filteredTransactions.slice(0, 12).map((tx, index) => {
+            {visibleTransactions.map((tx, index) => {
               const isInc = tx.type === 'INCOME';
               const isTransfer = tx.type === 'TRANSFER' || tx.isInternalTransfer;
-              const isLast = index === Math.min(filteredTransactions.length, 12) - 1;
+              const isLast = index === visibleTransactions.length - 1;
+              const isSelected = selectedTxIds.includes(tx.id);
 
               return (
                 <View key={tx.id}>
-                  <View style={styles.txRow}>
+                  <Pressable
+                    onPress={() => {
+                      if (isEditingHistory) {
+                        toggleSelectTx(tx.id);
+                      } else {
+                        triggerHaptic('light');
+                        setActiveTxForSheet(tx);
+                      }
+                    }}
+                    onLongPress={() => {
+                      if (!isEditingHistory) {
+                        triggerHaptic('medium');
+                        setActiveTxForSheet(tx);
+                      }
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={isEditingHistory ? { selected: isSelected } : undefined}
+                    accessibilityLabel={
+                      isEditingHistory
+                        ? `${isSelected ? 'Batal pilih' : 'Pilih'} ${tx.description}`
+                        : `${tx.description}, ${formatIDR(Math.abs(tx.amount))}`
+                    }
+                    accessibilityHint={
+                      isEditingHistory
+                        ? 'Ketuk untuk memilih mutasi ini'
+                        : 'Ketuk untuk melihat detail atau menghapus mutasi'
+                    }
+                    style={({ pressed }) => [
+                      styles.txRow,
+                      isSelected && { backgroundColor: theme.tintSoft },
+                      pressed && !isSelected && { backgroundColor: theme.cardElevated },
+                    ]}
+                  >
+                    {isEditingHistory ? (
+                      <View
+                        style={[
+                          styles.txCheckbox,
+                          {
+                            borderColor: isSelected ? theme.tint : theme.textFaint,
+                            backgroundColor: isSelected ? theme.tint : 'transparent',
+                          },
+                        ]}
+                      >
+                        {isSelected ? <Icon name="Check" size={13} color={theme.onTint} /> : null}
+                      </View>
+                    ) : null}
+
                     <View style={styles.txLeft}>
                       <Text style={[styles.txDesc, { color: theme.text }]} numberOfLines={1}>
                         {tx.description}
@@ -773,18 +942,24 @@ export default function AccountsScreen() {
                         {tx.destinationAccountName ? ` → ${tx.destinationAccountName}` : ''}
                       </Text>
                     </View>
-                    <Text
-                      style={[
-                        styles.txAmount,
-                        {
-                          color: isTransfer ? theme.textMuted : isInc ? theme.gain : theme.text,
-                        },
-                      ]}
-                    >
-                      {isTransfer ? '⇄ ' : isInc ? '+' : '−'}
-                      {formatIDR(Math.abs(tx.amount))}
-                    </Text>
-                  </View>
+
+                    <View style={styles.txRight}>
+                      <Text
+                        style={[
+                          styles.txAmount,
+                          {
+                            color: isTransfer ? theme.textMuted : isInc ? theme.gain : theme.text,
+                          },
+                        ]}
+                      >
+                        {isTransfer ? '⇄ ' : isInc ? '+' : '−'}
+                        {formatIDR(Math.abs(tx.amount))}
+                      </Text>
+                      {!isEditingHistory ? (
+                        <Icon name="ChevronRight" size={14} color={theme.textFaint} />
+                      ) : null}
+                    </View>
+                  </Pressable>
                   {!isLast && <View style={[styles.separator, { backgroundColor: theme.hairline }]} />}
                 </View>
               );
@@ -835,6 +1010,127 @@ export default function AccountsScreen() {
         onClose={() => setPayLiabilityModalVisible(false)}
         liability={selectedLiabilityForPay}
       />
+
+      <TransactionActionSheet
+        visible={Boolean(activeTxForSheet)}
+        transaction={activeTxForSheet}
+        onConfirmDelete={handleConfirmSingleDelete}
+        onClose={() => setActiveTxForSheet(null)}
+      />
+
+      <TransactionActionSheet
+        visible={bulkSheetVisible}
+        transaction={null}
+        bulkCount={selectedTxIds.length}
+        onConfirmDelete={handleConfirmBulkDelete}
+        onClose={() => setBulkSheetVisible(false)}
+      />
+
+      {/* Floating Liquid Glass Bulk Delete Bar (Edit Mode) */}
+      {isEditingHistory ? (
+        <View
+          style={[
+            styles.floatingBar,
+            {
+              backgroundColor: Platform.OS === 'web' ? theme.glass.frost : undefined,
+              borderColor: theme.rim.mid,
+            },
+          ]}
+        >
+          {Platform.OS !== 'web' && (
+            <BlurView
+              intensity={isDark ? 65 : 75}
+              tint={isDark ? 'dark' : 'light'}
+              style={StyleSheet.absoluteFill}
+            />
+          )}
+          <Text style={[styles.floatingBarTitle, { color: theme.text }]}>
+            {selectedTxIds.length === 0
+              ? 'Pilih mutasi untuk dihapus'
+              : `${selectedTxIds.length} mutasi dipilih`}
+          </Text>
+          <Pressable
+            disabled={selectedTxIds.length === 0}
+            onPress={() => {
+              triggerHaptic('medium');
+              setBulkSheetVisible(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`Hapus ${selectedTxIds.length} mutasi terpilih`}
+            style={({ pressed }) => [
+              styles.floatingDeleteBtn,
+              {
+                backgroundColor: selectedTxIds.length > 0 ? theme.lossBg : theme.segBg,
+                opacity: selectedTxIds.length === 0 ? 0.5 : pressed ? 0.78 : 1,
+              },
+            ]}
+          >
+            <Icon
+              name="Trash2"
+              size={15}
+              color={selectedTxIds.length > 0 ? theme.loss : theme.textFaint}
+            />
+            <Text
+              style={[
+                styles.floatingDeleteText,
+                { color: selectedTxIds.length > 0 ? theme.loss : theme.textFaint },
+              ]}
+            >
+              Hapus{selectedTxIds.length > 0 ? ` (${selectedTxIds.length})` : ''}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* Floating Liquid Glass Undo Pill (shown after deletion) */}
+      {!isEditingHistory && undoBatch.length > 0 ? (
+        <View
+          style={[
+            styles.floatingBar,
+            {
+              backgroundColor: Platform.OS === 'web' ? theme.glass.frost : undefined,
+              borderColor: theme.rim.mid,
+            },
+          ]}
+        >
+          {Platform.OS !== 'web' && (
+            <BlurView
+              intensity={isDark ? 65 : 75}
+              tint={isDark ? 'dark' : 'light'}
+              style={StyleSheet.absoluteFill}
+            />
+          )}
+          <Text style={[styles.floatingBarTitle, { color: theme.text }]} numberOfLines={1}>
+            {undoBatch.length === 1
+              ? 'Mutasi dihapus'
+              : `${undoBatch.length} mutasi dihapus`}
+          </Text>
+          <View style={styles.undoActions}>
+            <Pressable
+              onPress={handleUndoDelete}
+              accessibilityRole="button"
+              accessibilityLabel="Urungkan penghapusan mutasi"
+              style={({ pressed }) => [
+                styles.undoBtn,
+                { backgroundColor: theme.tintSoft, opacity: pressed ? 0.75 : 1 },
+              ]}
+            >
+              <Text style={[styles.undoBtnText, { color: theme.tintText }]}>Urungkan</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setUndoBatch([])}
+              accessibilityRole="button"
+              accessibilityLabel="Tutup pemberitahuan urungkan"
+              style={({ pressed }) => [
+                styles.undoCloseBtn,
+                { opacity: pressed ? 0.65 : 1 },
+              ]}
+            >
+              <Icon name="X" size={16} color={theme.textMuted} />
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
     </ScreenTransition>
   );
 }
@@ -1045,9 +1341,42 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   historyHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 12,
     marginTop: 8,
     marginBottom: 8,
+  },
+  editModeBtn: {
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editModeBtnText: {
+    fontSize: 15,
+    fontFamily: fontSansSemiBold,
+  },
+  editToolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    marginBottom: 8,
+  },
+  editToolbarBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  editToolbarText: {
+    fontSize: 14,
+    fontFamily: fontSansSemiBold,
+  },
+  editCountText: {
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
   },
   txRow: {
     flexDirection: 'row',
@@ -1055,12 +1384,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    minHeight: 52,
+    minHeight: 56,
+    gap: 12,
+  },
+  txCheckbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.75,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   txLeft: {
     flex: 1,
     minWidth: 0,
-    paddingRight: 12,
   },
   txDesc: {
     fontSize: 15,
@@ -1070,9 +1407,69 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
+  txRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   txAmount: {
     fontSize: 15,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
+  },
+  floatingBar: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 92,
+    minHeight: 56,
+    borderRadius: radius.xl,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    overflow: 'hidden',
+  },
+  floatingBarTitle: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: fontSansSemiBold,
+  },
+  floatingDeleteBtn: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  floatingDeleteText: {
+    fontSize: 14,
+    fontFamily: fontSansSemiBold,
+  },
+  undoActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  undoBtn: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  undoBtnText: {
+    fontSize: 14,
+    fontFamily: fontSansSemiBold,
+  },
+  undoCloseBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

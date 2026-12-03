@@ -92,6 +92,7 @@ const DEFAULT_MARKET_CACHE: MarketCacheData = {
 // ---------------------------------------------------------------------------
 let cachedMasterKey: string | null = null;
 let resolvingMasterKey: Promise<string> | null = null;
+let preloadedRawCache: Map<string, string | null> | null = null;
 
 async function resolveMasterKey(): Promise<string> {
   if (cachedMasterKey) return cachedMasterKey;
@@ -109,13 +110,20 @@ async function resolveMasterKey(): Promise<string> {
 }
 
 async function setEncryptedItem(key: string, value: string): Promise<void> {
+  if (preloadedRawCache) preloadedRawCache.delete(key);
   const masterKey = await resolveMasterKey();
   const encrypted = encryptPayload(value, masterKey);
   await AsyncStorage.setItem(key, encrypted);
 }
 
 async function getDecryptedItem(key: string): Promise<string | null> {
-  const raw = await AsyncStorage.getItem(key);
+  let raw: string | null | undefined;
+  if (preloadedRawCache && preloadedRawCache.has(key)) {
+    raw = preloadedRawCache.get(key) ?? null;
+    preloadedRawCache.delete(key);
+  } else {
+    raw = await AsyncStorage.getItem(key);
+  }
   if (raw === null) return null;
   // Legacy plaintext values are parsed as-is; encrypted values are decrypted.
   if (!raw.startsWith('enc:v1:')) return raw;
@@ -124,6 +132,25 @@ async function getDecryptedItem(key: string): Promise<string | null> {
 }
 
 export const StorageService = {
+  async preloadHydrationCache(): Promise<void> {
+    try {
+      await resolveMasterKey();
+      const multiGet = (AsyncStorage as unknown as { multiGet?: (keys: string[]) => Promise<[string, string | null][]> }).multiGet;
+      if (typeof multiGet !== 'function') return;
+      const pairs = await multiGet(Object.values(STORAGE_KEYS));
+      const map = new Map<string, string | null>();
+      for (const [k, v] of pairs) {
+        map.set(k, v);
+      }
+      preloadedRawCache = map;
+    } catch {
+      preloadedRawCache = null;
+    }
+  },
+
+  clearHydrationCache(): void {
+    preloadedRawCache = null;
+  },
   async getAccounts(): Promise<Account[]> {
     try {
       const data = await getDecryptedItem(STORAGE_KEYS.ACCOUNTS);

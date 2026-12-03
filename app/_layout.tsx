@@ -150,13 +150,13 @@ function RootContent({ fontsReady }: { fontsReady: boolean }) {
     Animated.parallel([
       Animated.timing(splashFadeAnim, {
         toValue: 0,
-        duration: 380,
+        duration: 240,
         easing: Easing.inOut(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.timing(splashScaleAnim, {
-        toValue: 1.05,
-        duration: 380,
+        toValue: 1.04,
+        duration: 240,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),

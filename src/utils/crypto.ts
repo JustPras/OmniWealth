@@ -16,104 +16,165 @@ function rightRotate(value: number, amount: number): number {
   return (value >>> amount) | (value << (32 - amount));
 }
 
+// Precompute SHA-256 constants ONCE at module load instead of every call (huge speedup on Hermes)
+const SHA256_H_INIT = new Int32Array(8);
+const SHA256_K = new Int32Array(64);
+const SHA256_W = new Int32Array(64);
+const HEX_TABLE: string[] = new Array(256);
+
+(() => {
+  const maxWord = 4294967296;
+  let primeCounter = 0;
+  for (let candidate = 2; primeCounter < 64; candidate++) {
+    let isPrime = true;
+    const max = Math.sqrt(candidate);
+    for (let factor = 2; factor <= max; factor++) {
+      if (candidate % factor === 0) {
+        isPrime = false;
+        break;
+      }
+    }
+    if (isPrime) {
+      if (primeCounter < 8) {
+        SHA256_H_INIT[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+      }
+      SHA256_K[primeCounter] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+      primeCounter++;
+    }
+  }
+  for (let i = 0; i < 256; i++) {
+    HEX_TABLE[i] = (i < 16 ? '0' : '') + i.toString(16);
+  }
+})();
+
+function hexDigit(code: number): number {
+  if (code >= 48 && code <= 57) return code - 48;
+  if (code >= 97 && code <= 102) return code - 87;
+  if (code >= 65 && code <= 70) return code - 55;
+  return 0;
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const len = hex.length >> 1;
+  const out = new Uint8Array(len);
+  for (let i = 0, j = 0; i < len; i++, j += 2) {
+    out[i] = (hexDigit(hex.charCodeAt(j)) << 4) | hexDigit(hex.charCodeAt(j + 1));
+  }
+  return out;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  const parts: string[] = new Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) {
+    parts[i] = HEX_TABLE[bytes[i]];
+  }
+  return parts.join('');
+}
+
+function sha256Words(msgByteLen: number, words: Int32Array, wordCount: number): string {
+  const hash = new Int32Array(SHA256_H_INIT);
+  const w = SHA256_W;
+  const k = SHA256_K;
+
+  for (let j = 0; j < wordCount; j += 16) {
+    let a = hash[0];
+    let b = hash[1];
+    let c = hash[2];
+    let d = hash[3];
+    let e = hash[4];
+    let f = hash[5];
+    let g = hash[6];
+    let h = hash[7];
+
+    for (let i = 0; i < 16; i++) {
+      w[i] = words[j + i] | 0;
+    }
+    for (let i = 16; i < 64; i++) {
+      const w15 = w[i - 15];
+      const w2 = w[i - 2];
+      const s0 = rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3);
+      const s1 = rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+    }
+
+    for (let i = 0; i < 64; i++) {
+      const s1 = rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + s1 + ch + k[i] + w[i]) | 0;
+      const s0 = rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (s0 + maj) | 0;
+
+      h = g;
+      g = f;
+      f = e;
+      e = (d + temp1) | 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) | 0;
+    }
+
+    hash[0] = (hash[0] + a) | 0;
+    hash[1] = (hash[1] + b) | 0;
+    hash[2] = (hash[2] + c) | 0;
+    hash[3] = (hash[3] + d) | 0;
+    hash[4] = (hash[4] + e) | 0;
+    hash[5] = (hash[5] + f) | 0;
+    hash[6] = (hash[6] + g) | 0;
+    hash[7] = (hash[7] + h) | 0;
+  }
+
+  let result = '';
+  for (let i = 0; i < 8; i++) {
+    const val = hash[i];
+    result +=
+      HEX_TABLE[(val >>> 24) & 255] +
+      HEX_TABLE[(val >>> 16) & 255] +
+      HEX_TABLE[(val >>> 8) & 255] +
+      HEX_TABLE[val & 255];
+  }
+  void msgByteLen;
+  return result;
+}
+
+function sha256FromBytes(bytes: Uint8Array): string {
+  const len = bytes.length;
+  const bitLen = len * 8;
+  const paddedLen = ((len + 9 + 63) >> 6) << 6;
+  const wordCount = paddedLen >> 2;
+  const words = new Int32Array(wordCount);
+
+  for (let i = 0; i < len; i++) {
+    words[i >> 2] |= bytes[i] << ((3 - (i & 3)) * 8);
+  }
+  words[len >> 2] |= 0x80 << ((3 - (len & 3)) * 8);
+  words[wordCount - 2] = Math.floor(bitLen / 4294967296);
+  words[wordCount - 1] = bitLen >>> 0;
+
+  return sha256Words(len, words, wordCount);
+}
+
 export function sha256(ascii: string): string {
   if (isAsciiString(ascii)) {
     const rustHash = callRustJson<string>('sha256', { input: ascii });
     if (rustHash !== undefined) return rustHash;
   }
-  const mathPow = Math.pow;
-  const maxWord = mathPow(2, 32);
-  let i = 0;
-  let j = 0;
-  let result = '';
 
-  const words: number[] = [];
-  const asciiBitLength = ascii.length * 8;
+  const len = ascii.length;
+  const bitLen = len * 8;
+  const paddedLen = ((len + 9 + 63) >> 6) << 6;
+  const wordCount = paddedLen >> 2;
+  const words = new Int32Array(wordCount);
 
-  // Initial hash values: first 32 bits of the fractional parts of the square roots of the first 8 primes 2..19
-  const hash: number[] = [];
-  // Round constants: first 32 bits of the fractional parts of the cube roots of the first 64 primes 2..311
-  const k: number[] = [];
-  let primeCounter = 0;
-
-  const isPrime = (n: number) => {
-    for (let factor = 2, max = Math.sqrt(n); factor <= max; factor++) {
-      if (n % factor === 0) return false;
-    }
-    return true;
-  };
-
-  for (let candidate = 2; primeCounter < 64; candidate++) {
-    if (isPrime(candidate)) {
-      if (primeCounter < 8) {
-        hash[primeCounter] = (mathPow(candidate, 1 / 2) * maxWord) | 0;
-      }
-      k[primeCounter] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
-      primeCounter++;
-    }
+  for (let i = 0; i < len; i++) {
+    words[i >> 2] |= (ascii.charCodeAt(i) & 0xff) << ((3 - (i & 3)) * 8);
   }
+  words[len >> 2] |= 0x80 << ((3 - (len & 3)) * 8);
+  words[wordCount - 2] = Math.floor(bitLen / 4294967296);
+  words[wordCount - 1] = bitLen >>> 0;
 
-  let formatted = ascii + '\x80';
-  while ((formatted.length % 64) !== 56) {
-    formatted += '\x00';
-  }
-
-  for (i = 0; i < formatted.length; i++) {
-    j = formatted.charCodeAt(i);
-    words[i >> 2] = (words[i >> 2] || 0) | (j << (((3 - i) % 4) * 8));
-  }
-  words[formatted.length >> 2] = (words[formatted.length >> 2] || 0) | ((asciiBitLength / maxWord) | 0);
-  words[(formatted.length >> 2) + 1] = asciiBitLength;
-
-  // Process each 16-word block
-  for (j = 0; j < words.length; ) {
-    const w = words.slice(j, (j += 16));
-    const oldHash = [...hash];
-
-    for (i = 0; i < 64; i++) {
-      const w15 = w[i - 15] || 0;
-      const w2 = w[i - 2] || 0;
-
-      const s0 = rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3);
-      const s1 = rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10);
-      const ch = (hash[4] & hash[5]) ^ (~hash[4] & hash[6]);
-      const temp1 =
-        hash[7] +
-        (rightRotate(hash[4], 6) ^ rightRotate(hash[4], 11) ^ rightRotate(hash[4], 25)) +
-        ch +
-        k[i] +
-        (w[i] =
-          i < 16
-            ? w[i] || 0
-            : ((w[i - 16] || 0) + s0 + (w[i - 7] || 0) + s1) | 0);
-
-      const maj = (hash[0] & hash[1]) ^ (hash[0] & hash[2]) ^ (hash[1] & hash[2]);
-      const temp2 =
-        (rightRotate(hash[0], 2) ^ rightRotate(hash[0], 13) ^ rightRotate(hash[0], 22)) +
-        maj;
-
-      hash[7] = hash[6];
-      hash[6] = hash[5];
-      hash[5] = hash[4];
-      hash[4] = (hash[3] + temp1) | 0;
-      hash[3] = hash[2];
-      hash[2] = hash[1];
-      hash[1] = hash[0];
-      hash[0] = (temp1 + temp2) | 0;
-    }
-
-    for (i = 0; i < 8; i++) {
-      hash[i] = ((hash[i] || 0) + (oldHash[i] || 0)) | 0;
-    }
-  }
-
-  for (i = 0; i < 8; i++) {
-    for (let byteIdx = 3; byteIdx >= 0; byteIdx--) {
-      const b = (hash[i] >> (byteIdx * 8)) & 255;
-      result += (b < 16 ? '0' : '') + b.toString(16);
-    }
-  }
-  return result;
+  return sha256Words(len, words, wordCount);
 }
 
 /**
@@ -167,6 +228,47 @@ export function computeFileChecksum(content: string): string {
   return sha256(content);
 }
 
+const hmacKeyCache = new Map<string, { iPad: Uint8Array; oPad: Uint8Array }>();
+
+function getHmacPads(key: string): { iPad: Uint8Array; oPad: Uint8Array } {
+  const cached = hmacKeyCache.get(key);
+  if (cached) return cached;
+
+  const BLOCK_SIZE = 64;
+  let k = key;
+  if (k.length > BLOCK_SIZE) {
+    k = sha256(k);
+  }
+  const iPad = new Uint8Array(BLOCK_SIZE);
+  const oPad = new Uint8Array(BLOCK_SIZE);
+  for (let i = 0; i < BLOCK_SIZE; i++) {
+    const code = i < k.length ? k.charCodeAt(i) & 0xff : 0;
+    iPad[i] = code ^ 0x36;
+    oPad[i] = code ^ 0x5c;
+  }
+  if (hmacKeyCache.size > 8) hmacKeyCache.clear();
+  const entry = { iPad, oPad };
+  hmacKeyCache.set(key, entry);
+  return entry;
+}
+
+function hmacSha256PureBytes(key: string, message: string): Uint8Array {
+  const { iPad, oPad } = getHmacPads(key);
+  const msgLen = message.length;
+  const innerInput = new Uint8Array(64 + msgLen);
+  innerInput.set(iPad, 0);
+  for (let i = 0; i < msgLen; i++) {
+    innerInput[64 + i] = message.charCodeAt(i) & 0xff;
+  }
+  const innerHex = sha256FromBytes(innerInput);
+  const outerInput = new Uint8Array(64 + 32);
+  outerInput.set(oPad, 0);
+  for (let i = 0, j = 0; i < 32; i++, j += 2) {
+    outerInput[64 + i] = (hexDigit(innerHex.charCodeAt(j)) << 4) | hexDigit(innerHex.charCodeAt(j + 1));
+  }
+  return hexToBytes(sha256FromBytes(outerInput));
+}
+
 /**
  * Pure TypeScript HMAC-SHA256
  */
@@ -176,30 +278,20 @@ export function hmacSha256(key: string, message: string): string {
     if (rustMac !== undefined) return rustMac;
   }
 
-  const BLOCK_SIZE = 64; // SHA-256 block size in bytes
-  let k = key;
-  if (k.length > BLOCK_SIZE) {
-    k = sha256(k);
+  const { iPad, oPad } = getHmacPads(key);
+  const msgLen = message.length;
+  const innerInput = new Uint8Array(64 + msgLen);
+  innerInput.set(iPad, 0);
+  for (let i = 0; i < msgLen; i++) {
+    innerInput[64 + i] = message.charCodeAt(i) & 0xff;
   }
-  while (k.length < BLOCK_SIZE) {
-    k += '\x00';
+  const innerHex = sha256FromBytes(innerInput);
+  const outerInput = new Uint8Array(64 + 32);
+  outerInput.set(oPad, 0);
+  for (let i = 0, j = 0; i < 32; i++, j += 2) {
+    outerInput[64 + i] = (hexDigit(innerHex.charCodeAt(j)) << 4) | hexDigit(innerHex.charCodeAt(j + 1));
   }
-
-  let oKeyPad = '';
-  let iKeyPad = '';
-  for (let i = 0; i < BLOCK_SIZE; i++) {
-    const code = k.charCodeAt(i);
-    oKeyPad += String.fromCharCode(code ^ 0x5c);
-    iKeyPad += String.fromCharCode(code ^ 0x36);
-  }
-
-  const innerHash = sha256(iKeyPad + message);
-  // Convert innerHash hex string into byte string
-  let innerBytes = '';
-  for (let i = 0; i < innerHash.length; i += 2) {
-    innerBytes += String.fromCharCode(parseInt(innerHash.substr(i, 2), 16));
-  }
-  return sha256(oKeyPad + innerBytes);
+  return sha256FromBytes(outerInput);
 }
 
 /**
@@ -245,48 +337,21 @@ export function encryptPayload(plaintext: string, masterKey: string): string {
   }
 
   // 2. Generate keystream via HMAC-SHA256(masterKey, ivHex + counter)
-  // UTF-8 encode plaintext into byte values
-  const utf8Bytes: number[] = [];
-  for (let i = 0; i < plaintext.length; i++) {
-    let code = plaintext.charCodeAt(i);
-    if (code < 0x80) {
-      utf8Bytes.push(code);
-    } else if (code < 0x800) {
-      utf8Bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
-    } else if (code < 0xd800 || code >= 0xe000) {
-      utf8Bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
-    } else {
-      // Surrogate pair
-      i++;
-      code = 0x10000 + (((code & 0x3ff) << 10) | (plaintext.charCodeAt(i) & 0x3ff));
-      utf8Bytes.push(
-        0xf0 | (code >> 18),
-        0x80 | ((code >> 12) & 0x3f),
-        0x80 | ((code >> 6) & 0x3f),
-        0x80 | (code & 0x3f)
-      );
-    }
-  }
-
-  let cipherHex = '';
+  const utf8Bytes = new TextEncoder().encode(plaintext);
+  const outBytes = new Uint8Array(utf8Bytes.length);
   let counter = 0;
-  let keystreamBytes: number[] = [];
+  let keystreamBytes: Uint8Array = new Uint8Array(0);
   let keystreamIdx = 0;
 
   for (let i = 0; i < utf8Bytes.length; i++) {
     if (keystreamIdx >= keystreamBytes.length) {
-      const blockHash = hmacSha256(masterKey, `${ivHex}:${counter++}`);
-      keystreamBytes = [];
-      for (let j = 0; j < blockHash.length; j += 2) {
-        keystreamBytes.push(parseInt(blockHash.substr(j, 2), 16));
-      }
+      keystreamBytes = hmacSha256PureBytes(masterKey, `${ivHex}:${counter++}`);
       keystreamIdx = 0;
     }
-
-    const encByte = utf8Bytes[i] ^ keystreamBytes[keystreamIdx++];
-    cipherHex += (encByte < 16 ? '0' : '') + encByte.toString(16);
+    outBytes[i] = utf8Bytes[i] ^ keystreamBytes[keystreamIdx++];
   }
 
+  const cipherHex = bytesToHex(outBytes);
   // 3. Encrypt-then-MAC: HMAC-SHA256(masterKey, ivHex + ":" + cipherHex)
   const mac = hmacSha256(masterKey, `${ivHex}:${cipherHex}`);
   return `enc:v1:${ivHex}:${cipherHex}:${mac}`;
@@ -331,30 +396,25 @@ export function decryptPayload(payload: string, masterKey: string): string {
   }
 
   // 2. Keystream XOR decrypt
-  const cipherBytes: number[] = [];
-  for (let i = 0; i < cipherHex.length; i += 2) {
-    cipherBytes.push(parseInt(cipherHex.substr(i, 2), 16));
-  }
-
-  const decryptedBytes: number[] = [];
+  const cipherBytes = hexToBytes(cipherHex);
+  const decryptedBytes = new Uint8Array(cipherBytes.length);
   let counter = 0;
-  let keystreamBytes: number[] = [];
+  let keystreamBytes: Uint8Array = new Uint8Array(0);
   let keystreamIdx = 0;
 
   for (let i = 0; i < cipherBytes.length; i++) {
     if (keystreamIdx >= keystreamBytes.length) {
-      const blockHash = hmacSha256(masterKey, `${ivHex}:${counter++}`);
-      keystreamBytes = [];
-      for (let j = 0; j < blockHash.length; j += 2) {
-        keystreamBytes.push(parseInt(blockHash.substr(j, 2), 16));
-      }
+      keystreamBytes = hmacSha256PureBytes(masterKey, `${ivHex}:${counter++}`);
       keystreamIdx = 0;
     }
-
-    decryptedBytes.push(cipherBytes[i] ^ keystreamBytes[keystreamIdx++]);
+    decryptedBytes[i] = cipherBytes[i] ^ keystreamBytes[keystreamIdx++];
   }
 
   // 3. UTF-8 decode
+  if (typeof TextDecoder !== 'undefined') {
+    return new TextDecoder('utf-8').decode(decryptedBytes);
+  }
+
   let str = '';
   for (let i = 0; i < decryptedBytes.length; ) {
     const b0 = decryptedBytes[i++];
@@ -380,6 +440,5 @@ export function decryptPayload(payload: string, masterKey: string): string {
       str += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff));
     }
   }
-
   return str;
 }
