@@ -41,7 +41,7 @@ Pemeriksaan dilakukan pada repo lokal:
 
 - **Pemindaian Secrets & Riwayat Git:** Tidak ditemukan file `.env`, keystore `.jks`/`.keystore`, maupun API key (`AIza...`, token JWT, `storePassword`) pada commit aktif maupun riwayat git.
 - **Rust Static Analysis & Unit Tests:** `cargo clippy --all-targets -- -D warnings` lolos dengan **0 peringatan** dan `cargo test` lolos **15/15**.
-- **TypeScript & Bridge Tests:** `npx tsc --noEmit` lolos tanpa error dan `npm test` lolos **53/53**.
+- **TypeScript & Bridge Tests:** `npx tsc --noEmit` lolos tanpa error dan `npm test` lolos **56/56**.
 - **Hardening Izin Android:** Menghapus izin legacy `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` dari konfigurasi manifest karena impor dokumen PDF memakai Storage Access Framework.
 - **Hardening Edge Proxy (`gemini-proxy`):** Menambahkan batas ukuran payload dan menghapus kebocoran pesan error mentah (`detail`) pada respons HTTP `502`.
 - **Audit Dependensi (`npm audit --omit=dev`):** Advisories yang muncul (`@expo/cli`, `tar`, `node-forge`, `postcss`, `puppeteer-core` di devDependencies, dan dependensi transitif Expo SDK 52) seluruhnya berasal dari tooling bundler/CLI atau rilis mayor Expo SDK — tidak ada kredensial/backdoor yang disuntikkan di kode aplikasi Rupya. Peningkatan Expo SDK mayor dijadwalkan terpisah.
@@ -52,5 +52,5 @@ Pemeriksaan dilakukan pada repo lokal:
 
 Jika menemukan celah keamanan, potensi kebocoran data, atau bug kriptografi:
 1. **Jangan** membuka *public issue* untuk kerentanan yang belum ditambal.
-2. Laporkan melalui fitur **GitHub Security Advisories** pada repositori resmi `https://github.com/JustPras/omniwealth/security/advisories/new`.
+2. Laporkan melalui fitur **GitHub Security Advisories** pada repositori resmi `https://github.com/JustPras/Rupya/security/advisories/new`.
 3. Sertakan langkah reproduksi, versi commit/APK, dan dampak keamanan agar dapat segera diperbaiki beserta rilis checksum SHA-256 terverifikasi.

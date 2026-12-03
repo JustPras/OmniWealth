@@ -1,8 +1,8 @@
 # Rupya (v1.0)
 ### *Personal Multi-Asset Wealth & True Net Worth Intelligence*
 
-[![Build Native Android APK](https://github.com/JustPras/OmniWealth/actions/workflows/build-native-apk.yml/badge.svg)](https://github.com/JustPras/OmniWealth/actions/workflows/build-native-apk.yml)
-[![JS/TS Tests](https://img.shields.io/badge/JS%2FTS%20Tests-53%2F53%20Passed-248A3D.svg)](https://github.com/JustPras/OmniWealth)
+[![Build Native Android APK](https://github.com/JustPras/Rupya/actions/workflows/build-native-apk.yml/badge.svg)](https://github.com/JustPras/Rupya/actions/workflows/build-native-apk.yml)
+[![JS/TS Tests](https://img.shields.io/badge/JS%2FTS%20Tests-56%2F56%20Passed-248A3D.svg)](https://github.com/JustPras/Rupya)
 [![Rust Core](https://img.shields.io/badge/Rust%20Core-15%2F15%20%7C%200%20Unsafe-007AFF.svg)](rust/Cargo.toml)
 [![Security Audited](https://img.shields.io/badge/Security-Local--First%20%7C%20Audited-248A3D.svg)](SECURITY.md)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B%20%7C%20Web-007AFF.svg)](https://omniwealth-psi.vercel.app)
@@ -105,7 +105,7 @@ Rupya/
 │   ├── store/                        # WealthProvider & state kalkulasi kekayaan bersih
 │   ├── theme/                        # tokens.ts & colors.ts (Apple Liquid Glass Light/OLED Dark)
 │   └── utils/                        # Formatter Rp/USD, matematika lot, haptic feedback
-├── tests/                            # 53 Node.js unit/parity tests (node:test)
+├── tests/                            # 56 Node.js unit/parity tests (node:test)
 ├── DESIGN.md                         # Panduan sistem desain Liquid Glass x Apple Modern
 ├── SECURITY.md                       # Audit keamanan & kebijakan pelaporan kerentanan
 └── .github/workflows/                # CI/CD build APK Android rilis ter-sign
@@ -121,8 +121,8 @@ Rupya/
 
 ### Langkah Setup
 ```bash
-git clone https://github.com/JustPras/OmniWealth.git
-cd OmniWealth
+git clone https://github.com/JustPras/Rupya.git
+cd Rupya
 npm install --legacy-peer-deps
 ```
 
@@ -134,7 +134,7 @@ npm run web
 # Jalankan pada perangkat/emulator Android (minSdk Android 7.0+ / API 24)
 npm run android
 
-# Jalankan seluruh 53 test JS/TS & paritas WASM
+# Jalankan seluruh 56 test JS/TS & paritas WASM
 npm test
 
 # Jalankan seluruh 15 unit test Rust & Clippy tanpa peringatan
@@ -147,7 +147,7 @@ cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
 ## Unduh APK Android
 
 - **Lewat Situs Resmi:** Unduh berkas `OmniWealth-v1.0.0-Release.apk` (~85 MB, minimum **Android 7.0+**) beserta checksum `.sha256` di **[omniwealth-psi.vercel.app](https://omniwealth-psi.vercel.app)**.
-- **Lewat GitHub Actions:** Buka tab **[Actions](https://github.com/JustPras/OmniWealth/actions)** → pilih run terbaru **Build Native Android APK** → unduh artifact **`OmniWealth-TrueNative-Android-APK`**.
+- **Lewat GitHub Actions:** Buka tab **[Actions](https://github.com/JustPras/Rupya/actions)** → pilih run terbaru **Build Native Android APK** → unduh artifact **`Rupya-TrueNative-Android-APK`**.
 
 *(Catatan distribusi APK sideload: fitur Auto-Sync notifikasi bawaan mendeklarasikan `BIND_NOTIFICATION_LISTENER_SERVICE` di perangkat lokal; beberapa HP Android dengan Google Play Protect Enhanced Fraud Protection bisa meminta instalasi lewat ADB `adb install` atau distribusi resmi Google Play Console).*
 
