@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   View,
@@ -6,12 +6,16 @@ import {
   Pressable,
   StyleSheet,
   Platform,
+  Animated,
+  Easing,
+  PanResponder,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../common/icon';
 import { Transaction } from '../../types';
 import { formatIDR, formatDate } from '../../utils/format';
+import { useReduceMotion } from '../../utils/use-reduce-motion';
 import {
   useTheme,
   isDarkTheme,
@@ -28,6 +32,11 @@ export interface TransactionActionSheetProps {
   bulkCount?: number;
   onConfirmDelete: () => void;
   onClose: () => void;
+}
+
+interface CachedSheetContent {
+  transaction: Transaction | null;
+  bulkCount: number;
 }
 
 function describeBalanceImpact(tx: Transaction): string {
@@ -48,11 +57,10 @@ function describeBalanceImpact(tx: Transaction): string {
 }
 
 /**
- * Apple HIG Action Sheet for deleting 1 or N transactions.
- * - Per `liquid-glass.md > React Native`: real `BlurView` + translucent fill on iOS/Web,
- *   opaque elevated dark/light surface with high-contrast scrim on Android (avoids blur bleed-through).
- * - Per `accessibility.md > Vision`: >= 4.5:1 body contrast, 54pt hit targets, icon paired with red color.
- * - Per `action-sheets.md > Best practices`: destructive option at top, separate Cancel at bottom.
+ * Animated Apple HIG Action Sheet for deleting 1 or N transactions.
+ * - Stage 2 motion: soft backdrop fade + spring primary card + 45ms staggered Cancel pill + interactive drag-to-dismiss.
+ * - Platform surface discipline (`liquid-glass.md > React Native`): opaque elevated card on Android so background
+ *   ledger rows never bleed through; BlurView + translucent fill on iOS and Web.
  */
 export const TransactionActionSheet: React.FC<TransactionActionSheetProps> = ({
   visible,
@@ -64,57 +72,250 @@ export const TransactionActionSheet: React.FC<TransactionActionSheetProps> = ({
   const theme = useTheme();
   const isDark = isDarkTheme(theme);
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
 
-  const isBulk = bulkCount > 0;
-  if (!visible || (!transaction && !isBulk)) return null;
+  const [rendered, setRendered] = useState(visible);
+  const cachedContentRef = useRef<CachedSheetContent>({ transaction, bulkCount });
+  if (visible && (transaction || bulkCount > 0)) {
+    cachedContentRef.current = { transaction, bulkCount };
+  }
 
-  const destructiveTitle = isBulk ? `Hapus ${bulkCount} Mutasi` : 'Hapus Mutasi Ini';
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const sheetTranslateY = useRef(new Animated.Value(280)).current;
+  const sheetScale = useRef(new Animated.Value(0.97)).current;
+  const cancelTranslateY = useRef(new Animated.Value(300)).current;
+  const cancelOpacity = useRef(new Animated.Value(0)).current;
+
+  const animateIn = useRef(() => {});
+  animateIn.current = () => {
+    if (reduceMotion) {
+      sheetTranslateY.setValue(0);
+      sheetScale.setValue(1);
+      cancelTranslateY.setValue(0);
+      Animated.parallel([
+        Animated.timing(backdropOpacity, {
+          toValue: 1,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.timing(cancelOpacity, {
+          toValue: 1,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+      ]).start();
+      return;
+    }
+
+    backdropOpacity.setValue(0);
+    sheetTranslateY.setValue(280);
+    sheetScale.setValue(0.97);
+    cancelTranslateY.setValue(300);
+    cancelOpacity.setValue(0);
+
+    Animated.parallel([
+      Animated.timing(backdropOpacity, {
+        toValue: 1,
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.spring(sheetTranslateY, {
+        toValue: 0,
+        damping: 24,
+        stiffness: 300,
+        mass: 0.88,
+        useNativeDriver: true,
+      }),
+      Animated.spring(sheetScale, {
+        toValue: 1,
+        damping: 24,
+        stiffness: 300,
+        mass: 0.88,
+        useNativeDriver: true,
+      }),
+      Animated.sequence([
+        Animated.delay(45),
+        Animated.parallel([
+          Animated.timing(cancelOpacity, {
+            toValue: 1,
+            duration: 180,
+            useNativeDriver: true,
+          }),
+          Animated.spring(cancelTranslateY, {
+            toValue: 0,
+            damping: 24,
+            stiffness: 290,
+            mass: 0.9,
+            useNativeDriver: true,
+          }),
+        ]),
+      ]),
+    ]).start();
+  };
+
+  const animateOut = useRef((done: () => void) => {
+    done();
+  });
+  animateOut.current = (done: () => void) => {
+    if (reduceMotion) {
+      Animated.timing(backdropOpacity, {
+        toValue: 0,
+        duration: 90,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) done();
+      });
+      return;
+    }
+
+    Animated.parallel([
+      Animated.timing(backdropOpacity, {
+        toValue: 0,
+        duration: 190,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(sheetTranslateY, {
+        toValue: 260,
+        duration: 200,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(cancelTranslateY, {
+        toValue: 280,
+        duration: 190,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(cancelOpacity, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+    ]).start(() => done());
+  };
+
+  useEffect(() => {
+    if (visible && (transaction || bulkCount > 0)) {
+      setRendered(true);
+      requestAnimationFrame(() => animateIn.current());
+    } else if (rendered) {
+      animateOut.current(() => setRendered(false));
+    }
+  }, [visible, transaction, bulkCount, rendered]);
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gs) =>
+          !reduceMotion && gs.dy > 8 && Math.abs(gs.dy) > Math.abs(gs.dx) * 1.4,
+        onPanResponderMove: (_, gs) => {
+          if (gs.dy > 0) {
+            sheetTranslateY.setValue(gs.dy);
+            cancelTranslateY.setValue(gs.dy * 0.85);
+            const dimRatio = Math.max(0.2, 1 - gs.dy / 320);
+            backdropOpacity.setValue(dimRatio);
+          }
+        },
+        onPanResponderRelease: (_, gs) => {
+          if (gs.dy > 88 || gs.vy > 0.65) {
+            onClose();
+            return;
+          }
+          Animated.parallel([
+            Animated.timing(backdropOpacity, {
+              toValue: 1,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+            Animated.spring(sheetTranslateY, {
+              toValue: 0,
+              damping: 22,
+              stiffness: 300,
+              useNativeDriver: true,
+            }),
+            Animated.spring(cancelTranslateY, {
+              toValue: 0,
+              damping: 22,
+              stiffness: 300,
+              useNativeDriver: true,
+            }),
+          ]).start();
+        },
+      }),
+    [reduceMotion, onClose, sheetTranslateY, cancelTranslateY, backdropOpacity]
+  );
+
+  const activeContent =
+    visible && (transaction || bulkCount > 0)
+      ? { transaction, bulkCount }
+      : cachedContentRef.current;
+
+  if (!rendered || (!activeContent.transaction && activeContent.bulkCount <= 0)) {
+    return null;
+  }
+
+  const isBulk = activeContent.bulkCount > 0;
+  const activeTx = activeContent.transaction;
+
+  const destructiveTitle = isBulk
+    ? `Hapus ${activeContent.bulkCount} Mutasi`
+    : 'Hapus Mutasi Ini';
   const headerTitle = isBulk
-    ? `Hapus ${bulkCount} mutasi terpilih?`
-    : transaction?.description || 'Detail Mutasi';
+    ? `Hapus ${activeContent.bulkCount} mutasi terpilih?`
+    : activeTx?.description || 'Detail Mutasi';
   const headerSubtitle = isBulk
     ? 'Semua saldo rekening terkait akan disesuaikan kembali.'
-    : transaction
-      ? `${formatDate(transaction.transactionDate)} · ${transaction.accountName || 'Kas'}${
-          transaction.destinationAccountName ? ` → ${transaction.destinationAccountName}` : ''
+    : activeTx
+      ? `${formatDate(activeTx.transactionDate)} · ${activeTx.accountName || 'Kas'}${
+          activeTx.destinationAccountName ? ` → ${activeTx.destinationAccountName}` : ''
         }`
       : '';
-  const impactNote = !isBulk && transaction ? describeBalanceImpact(transaction) : null;
+  const impactNote = !isBulk && activeTx ? describeBalanceImpact(activeTx) : null;
 
-  const isInc = transaction?.type === 'INCOME';
+  const isInc = activeTx?.type === 'INCOME';
   const isTransfer = Boolean(
-    transaction && (transaction.type === 'TRANSFER' || transaction.isInternalTransfer)
+    activeTx && (activeTx.type === 'TRANSFER' || activeTx.isInternalTransfer)
   );
-  const formattedAmount = transaction
-    ? `${isTransfer ? '⇄ ' : isInc ? '+' : '−'}${formatIDR(Math.abs(transaction.amount))}`
+  const formattedAmount = activeTx
+    ? `${isTransfer ? '⇄ ' : isInc ? '+' : '−'}${formatIDR(Math.abs(activeTx.amount))}`
     : null;
 
-  // Solid opaque elevated surface on Android so underlying ledger text never bleeds through.
-  // Regular translucent fill + BlurView on iOS/Web per `liquid-glass.md > React Native`.
   const backdropColor = isDark ? 'rgba(0, 0, 0, 0.76)' : 'rgba(0, 0, 0, 0.42)';
-  const sheetBg =
+  const resolvedSheetBg =
     Platform.OS === 'ios'
       ? isDark
         ? 'rgba(30, 30, 32, 0.88)'
         : 'rgba(255, 255, 255, 0.90)'
       : Platform.OS === 'web'
         ? theme.glass.frost
-        : theme.cardElevated; // #2C2C2E dark / #F2F2F7? Wait: use #FFFFFF in light so Android sheet pops crisply!
-  const resolvedSheetBg =
-    Platform.OS === 'android' ? (isDark ? '#242426' : '#FFFFFF') : sheetBg;
+        : isDark
+          ? '#242426'
+          : '#FFFFFF';
   const insetBoxBg = isDark ? theme.card : theme.cardElevated;
-  const cancelBg = isDark ? '#242426' : '#FFFFFF';
+  const cancelBg =
+    Platform.OS === 'ios'
+      ? resolvedSheetBg
+      : isDark
+        ? '#242426'
+        : '#FFFFFF';
   const borderCol = isDark ? 'rgba(255, 255, 255, 0.12)' : theme.cardBorder;
 
   return (
     <Modal
-      visible={visible}
+      visible={rendered}
       transparent
-      animationType="fade"
+      animationType="none"
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={[styles.backdrop, { backgroundColor: backdropColor }]}>
+      <Animated.View
+        style={[
+          styles.backdrop,
+          { backgroundColor: backdropColor, opacity: backdropOpacity },
+        ]}
+      >
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={onClose}
@@ -127,15 +328,17 @@ export const TransactionActionSheet: React.FC<TransactionActionSheetProps> = ({
             styles.sheetContainer,
             { paddingBottom: Math.max(insets.bottom, 16) + 8 },
           ]}
+          {...panResponder.panHandlers}
         >
           {/* Primary Action Card */}
-          <View
+          <Animated.View
             style={[
               styles.groupCard,
               shadow.e2,
               {
                 backgroundColor: resolvedSheetBg,
                 borderColor: borderCol,
+                transform: [{ translateY: sheetTranslateY }, { scale: sheetScale }],
               },
             ]}
           >
@@ -213,27 +416,41 @@ export const TransactionActionSheet: React.FC<TransactionActionSheetProps> = ({
                 {destructiveTitle}
               </Text>
             </Pressable>
-          </View>
+          </Animated.View>
 
-          {/* Separate Cancel Pill (Apple HIG Action Sheet standard) */}
-          <Pressable
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel="Batal"
-            style={({ pressed }) => [
-              styles.cancelCard,
-              shadow.e2,
-              {
-                backgroundColor: cancelBg,
-                borderColor: borderCol,
-                opacity: pressed ? 0.85 : 1,
-              },
-            ]}
+          {/* Separate Staggered Cancel Pill */}
+          <Animated.View
+            style={{
+              opacity: cancelOpacity,
+              transform: [{ translateY: cancelTranslateY }],
+            }}
           >
-            <Text style={[styles.cancelLabel, { color: theme.tintText }]}>Batal</Text>
-          </Pressable>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Batal"
+              style={({ pressed }) => [
+                styles.cancelCard,
+                shadow.e2,
+                {
+                  backgroundColor: cancelBg,
+                  borderColor: borderCol,
+                  opacity: pressed ? 0.85 : 1,
+                },
+              ]}
+            >
+              {Platform.OS === 'ios' && (
+                <BlurView
+                  intensity={isDark ? 70 : 80}
+                  tint={isDark ? 'dark' : 'light'}
+                  style={StyleSheet.absoluteFill}
+                />
+              )}
+              <Text style={[styles.cancelLabel, { color: theme.tintText }]}>Batal</Text>
+            </Pressable>
+          </Animated.View>
         </View>
-      </View>
+      </Animated.View>
     </Modal>
   );
 };
@@ -327,6 +544,7 @@ const styles = StyleSheet.create({
     minHeight: 54,
     borderRadius: radius.xl,
     borderWidth: 1,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 16,
