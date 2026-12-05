@@ -220,3 +220,18 @@ class MainApplication {
   assert.strictEqual(services[0].$['android:name'], '.notification.OmniNotificationListenerService');
   assert.strictEqual(services[0].$['android:permission'], 'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE');
 });
+
+test('13. Ekstraksi Notifikasi Transfer Masuk BRImo Nyata (Dana Rp... Masuk + Pengirim KET)', () => {
+  const text =
+    'Sobat BRI! Dana Rp25.000 masuk ke rekening 800901001518509 pada 05/12/2026 15:16:21 KET:NBMB MEIRINA SUSANT TO ANDRIAN EKA PRASE';
+  const result = AIParserService.deterministicBankParse(text, 'id.co.bri.brimo');
+
+  assert.strictEqual(result.type, 'INCOME', 'Dana masuk BRImo harus INCOME, bukan EXPENSE');
+  assert.strictEqual(result.amount, 25000, 'Nominal harus Rp 25.000');
+  assert.strictEqual(result.bankName, 'BRImo', 'Bank harus BRImo');
+  assert.strictEqual(result.merchantOrSender, 'NBMB MEIRINA SUSANT', 'Pengirim dari KET harus terbaca');
+
+  const pkgs = NotificationSyncService.resolveMonitoredPackages(['bri', 'seabank']);
+  assert.ok(pkgs.includes('id.co.bri.brimo'), 'Harus memantau package BRImo');
+  assert.ok(pkgs.includes('com.seabank.id'), 'Harus memantau package SeaBank');
+});

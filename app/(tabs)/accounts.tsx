@@ -23,6 +23,7 @@ import { ScreenTransition } from '../../src/components/common/screen-transition'
 import { AmbientBackground } from '../../src/components/common/ambient-background';
 import { PrivacyValue } from '../../src/components/common/privacy-value';
 import { FloatingGlassBar } from '../../src/components/common/floating-glass-bar';
+import { InstitutionLogo } from '../../src/components/common/institution-logo';
 import { TransactionLedgerRow } from '../../src/components/accounts/transaction-ledger-row';
 import { AccountModal } from '../../src/components/modals/account-modal';
 import { CashMutationModal } from '../../src/components/modals/cash-mutation-modal';
@@ -449,13 +450,20 @@ export default function AccountsScreen() {
                   return (
                     <View key={acc.id}>
                       <View style={styles.accountRow}>
-                        <View style={styles.accountLeft}>
-                          <Text style={[styles.accountName, { color: theme.text }]} numberOfLines={1}>
-                            {acc.name}
-                          </Text>
-                          <Text style={[styles.accountMeta, { color: theme.textMuted }]}>
-                            {getAccountTypeLabel(acc.type)} · {maskedAcc}
-                          </Text>
+                        <View style={styles.accountLeadingWrap}>
+                          <InstitutionLogo
+                            accountName={acc.name}
+                            accountType={acc.type}
+                            size={38}
+                          />
+                          <View style={styles.accountLeft}>
+                            <Text style={[styles.accountName, { color: theme.text }]} numberOfLines={1}>
+                              {acc.name}
+                            </Text>
+                            <Text style={[styles.accountMeta, { color: theme.textMuted }]}>
+                              {getAccountTypeLabel(acc.type)} · {maskedAcc}
+                            </Text>
+                          </View>
                         </View>
 
                         <View style={styles.accountRight}>
@@ -1188,10 +1196,17 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     minHeight: 60,
   },
+  accountLeadingWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minWidth: 0,
+    paddingRight: 10,
+  },
   accountLeft: {
     flex: 1,
     minWidth: 0,
-    paddingRight: 12,
   },
   accountName: {
     fontSize: 16,

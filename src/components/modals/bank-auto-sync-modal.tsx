@@ -91,6 +91,22 @@ export const BankAutoSyncModal: React.FC<BankAutoSyncModalProps> = ({
     await NativeNotificationListener.openNotificationAccessSettings();
   };
 
+  const handleScanActiveNotifications = async () => {
+    if (isSimulating) return;
+    triggerHaptic('medium');
+    setIsSimulating(true);
+    try {
+      const items = await NativeNotificationListener.scanActiveNotificationsNow();
+      for (const item of items) {
+        await processIncomingNotification(item.text, item.packageName);
+      }
+      await refreshNativeStatus();
+      triggerHaptic(items.length > 0 ? 'success' : 'light');
+    } finally {
+      setIsSimulating(false);
+    }
+  };
+
   const handleRegenerateToken = () => {
     triggerHaptic('selection');
     const newToken = generateSyncToken();
@@ -290,9 +306,11 @@ export const BankAutoSyncModal: React.FC<BankAutoSyncModalProps> = ({
                         <Text style={[styles.nativeStatusDesc, { color: theme.textMuted }]}>
                           {!nativeStatus.supported
                             ? 'Di APK Android, Rupya mendengarkan notifikasi bank langsung on-device tanpa aplikasi tambahan. Gunakan tab Simulasi untuk menguji parser di web.'
-                            : nativeStatus.permissionGranted
+                            : nativeStatus.permissionGranted && nativeStatus.serviceConnected
                               ? `Akses notifikasi terhubung (${nativeStatus.monitoredPackageCount} paket bank/e-wallet dipantau lokal).`
-                              : 'Cukup 1 ketukan untuk mengizinkan Rupya membaca notifikasi mutasi bank langsung di perangkat — tanpa MacroDroid atau server luar.'}
+                              : nativeStatus.permissionGranted
+                                ? 'Izin aktif, namun layanan latar belakang sedang tertunda oleh penghemat baterai HP (MIUI/HyperOS). Ketuk pindai di bawah atau matikan pembatasan baterai Rupya.'
+                                : 'Cukup 1 ketukan untuk mengizinkan Rupya membaca notifikasi mutasi bank langsung di perangkat — tanpa MacroDroid atau server luar.'}
                         </Text>
                       </View>
                     </View>
@@ -305,6 +323,38 @@ export const BankAutoSyncModal: React.FC<BankAutoSyncModalProps> = ({
                         <Icon name="Settings" size={14} color={theme.onTint} />
                         <Text style={[styles.nativeSetupInlineBtnText, { color: theme.onTint }]}>
                           Aktifkan Akses Notifikasi Sekarang
+                        </Text>
+                      </Pressable>
+                    )}
+
+                    {nativeStatus.supported && nativeStatus.permissionGranted && (
+                      <Pressable
+                        onPress={handleScanActiveNotifications}
+                        style={[
+                          styles.nativeSetupInlineBtn,
+                          {
+                            backgroundColor: nativeStatus.serviceConnected
+                              ? theme.tintSoft
+                              : theme.tint,
+                          },
+                        ]}
+                      >
+                        <Icon
+                          name="RefreshCw"
+                          size={14}
+                          color={nativeStatus.serviceConnected ? theme.tintText : theme.onTint}
+                        />
+                        <Text
+                          style={[
+                            styles.nativeSetupInlineBtnText,
+                            {
+                              color: nativeStatus.serviceConnected ? theme.tintText : theme.onTint,
+                            },
+                          ]}
+                        >
+                          {isSimulating
+                            ? 'Memindai Tray Notifikasi...'
+                            : 'Pindai Notifikasi Bank Aktif Sekarang'}
                         </Text>
                       </Pressable>
                     )}

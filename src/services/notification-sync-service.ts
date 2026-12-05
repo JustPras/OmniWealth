@@ -75,6 +75,16 @@ export const MONITORED_BANK_APPS: MonitoredBankApp[] = [
     sampleNotification: 'Pemberitahuan: Uang keluar Rp 62.000 untuk F&B via Kantong Utama Bank Jago',
   },
   {
+    id: 'seabank',
+    name: 'SeaBank Indonesia',
+    type: 'BANK',
+    packageName: 'com.seabank.id',
+    packageAliases: ['com.seabank.id', 'id.co.seabank.android'],
+    icon: 'landmark',
+    color: '#F59E0B',
+    sampleNotification: 'Transfer masuk Rp 150.000 ke rekening SeaBank Anda berhasil',
+  },
+  {
     id: 'gopay',
     name: 'GoPay / Gojek',
     type: 'E_WALLET',

@@ -76,11 +76,14 @@ export default function OverviewScreen() {
     totalNetWorth,
     totalCash,
     totalStocks,
+    stockUnrealizedPnL,
+    stockUnrealizedPnLPercent,
     totalCryptos,
+    cryptoUnrealizedPnL,
+    cryptoUnrealizedPnLPercent,
     totalGrossAssets,
     totalLiabilities,
     liabilities,
-    totalUnrealizedPnL,
     totalUnrealizedPnLPercent,
     dailyChangePercent,
     stocks,
@@ -201,7 +204,10 @@ export default function OverviewScreen() {
       .slice(0, 4);
   }, [stocks, cryptos]);
 
-  const isPnLProfit = totalUnrealizedPnL >= 0;
+  const hasStockPositions = stocks.length > 0 && totalStocks > 0;
+  const isStockProfit = stockUnrealizedPnL >= 0;
+  const hasCryptoPositions = cryptos.length > 0 && totalCryptos > 0;
+  const isCryptoProfit = cryptoUnrealizedPnL >= 0;
 
   return (
     <ScreenTransition style={[styles.screenContainer, { backgroundColor: theme.canvas }]}>
@@ -604,10 +610,16 @@ export default function OverviewScreen() {
               <Text
                 style={[
                   styles.rowValueSecondary,
-                  { color: isPnLProfit ? theme.gain : theme.loss },
+                  {
+                    color: !hasStockPositions
+                      ? theme.textMuted
+                      : isStockProfit
+                        ? theme.gain
+                        : theme.loss,
+                  },
                 ]}
               >
-                {formatChangePercent(totalUnrealizedPnLPercent)}
+                {hasStockPositions ? formatChangePercent(stockUnrealizedPnLPercent) : 'Belum ada posisi'}
               </Text>
             </View>
           </Pressable>
@@ -662,8 +674,19 @@ export default function OverviewScreen() {
             </View>
             <View style={styles.rowTrailing}>
               <PrivacyValue value={totalCryptos} style={[styles.rowValuePrimary, { color: theme.text }]} />
-              <Text style={[styles.rowValueSecondary, { color: theme.textMuted }]}>
-                {totalGrossAssets > 0 ? `${Math.round((totalCryptos / totalGrossAssets) * 100)}% aset` : '—'}
+              <Text
+                style={[
+                  styles.rowValueSecondary,
+                  {
+                    color: !hasCryptoPositions
+                      ? theme.textMuted
+                      : isCryptoProfit
+                        ? theme.gain
+                        : theme.loss,
+                  },
+                ]}
+              >
+                {hasCryptoPositions ? formatChangePercent(cryptoUnrealizedPnLPercent) : 'Belum ada posisi'}
               </Text>
             </View>
           </Pressable>

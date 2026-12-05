@@ -98,9 +98,12 @@ Notification: "${text}"
       lower.includes('transfer masuk') ||
       lower.includes('dana masuk') ||
       lower.includes('uang masuk') ||
+      lower.includes('masuk ke rekening') ||
+      lower.includes('saldo bertambah') ||
       lower.includes('diterima dari') ||
       lower.includes('kredit') ||
       lower.includes('cashback') ||
+      /\b(?:dana|uang|saldo|transfer)\b[^\n]{0,40}\bmasuk\b/i.test(text) ||
       (lower.includes('bi-fast') && lower.includes('dari'))
     ) {
       type = 'INCOME';
@@ -201,9 +204,12 @@ Notification: "${text}"
     const toMatch = text.match(/ke\s+(?:rekening\s+)?([^,.\n]+)/i);
     const fromMatch = text.match(/dari\s+(?:rekening\s+)?([^,.\n]+)/i);
     const forMatch = text.match(/untuk\s+([^,.\n]+)/i);
+    const ketMatch = text.match(/\bket\s*:\s*([^\n]+)/i);
 
     if (type === 'INCOME' && fromMatch) {
       merchantOrSender = fromMatch[1].trim();
+    } else if (type === 'INCOME' && ketMatch) {
+      merchantOrSender = ketMatch[1].replace(/\bto\s+.*/i, '').trim();
     } else if (atMatch) {
       merchantOrSender = atMatch[1].trim();
     } else if (toMatch) {

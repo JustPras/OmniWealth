@@ -19,9 +19,10 @@ interface NativeSyncModuleShape {
   isNotificationAccessEnabled(): Promise<boolean>;
   getListenerStatus(): Promise<NativeListenerStatus>;
   openNotificationAccessSettings(): Promise<boolean>;
-  setSyncEnabled(enabled: boolean): Promise<boolean>;
-  setMonitoredPackages(packages: string[]): Promise<boolean>;
+  setSyncEnabled(enabled: boolean): Promise<void>;
+  setMonitoredPackages(packages: string[]): Promise<void>;
   consumePendingNotifications(): Promise<NativeCapturedNotification[]>;
+  scanActiveNotificationsNow?(): Promise<NativeCapturedNotification[]>;
 }
 
 const EVENT_PENDING = 'OmniNativeNotificationPending';
@@ -121,6 +122,20 @@ export const NativeNotificationListener = {
     try {
       const items = await nativeModule.consumePendingNotifications();
       return Array.isArray(items) ? items : [];
+    } catch {
+      return [];
+    }
+  },
+
+  async scanActiveNotificationsNow(): Promise<NativeCapturedNotification[]> {
+    const { isAndroid, nativeModule } = getReactNativeModules();
+    if (!isAndroid || !nativeModule) return [];
+    try {
+      if (typeof nativeModule.scanActiveNotificationsNow === 'function') {
+        const items = await nativeModule.scanActiveNotificationsNow();
+        return Array.isArray(items) ? items : [];
+      }
+      return await this.consumePendingNotifications();
     } catch {
       return [];
     }

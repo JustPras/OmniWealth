@@ -54,6 +54,8 @@ class OmniNotificationSyncModule(private val reactContext: ReactApplicationConte
   @ReactMethod
   fun getListenerStatus(promise: Promise) {
     try {
+      OmniNotificationListenerService.requestServiceRebindIfNeeded(reactContext)
+      OmniNotificationListenerService.syncActiveNotifications(reactContext)
       val map = Arguments.createMap().apply {
         putBoolean("supported", true)
         putBoolean(
@@ -121,6 +123,11 @@ class OmniNotificationSyncModule(private val reactContext: ReactApplicationConte
     } catch (e: Exception) {
       promise.reject("SET_MONITORED_PACKAGES_FAILED", e.message, e)
     }
+  }
+
+  @ReactMethod
+  fun scanActiveNotificationsNow(promise: Promise) {
+    consumePendingNotifications(promise)
   }
 
   @ReactMethod

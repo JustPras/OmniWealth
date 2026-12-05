@@ -116,6 +116,14 @@ pub fn deterministic_bank_parse(text: &str, source_app_hint: Option<&str>) -> Ba
     let mut tx_type = "EXPENSE";
     let mut category = "General";
 
+    static INCOME_MASUK_RE: OnceLock<Option<Regex>> = OnceLock::new();
+    let has_split_income_masuk = compile_cached(
+        &INCOME_MASUK_RE,
+        r"(?i)\b(?:dana|uang|saldo|transfer)\b[^\n]{0,40}\bmasuk\b",
+    )
+    .map(|re| re.is_match(text))
+    .unwrap_or(false);
+
     if lower.contains("top up rdn")
         || lower.contains("topup rdn")
         || (lower.contains("transfer") && lower.contains("rdn"))
@@ -135,9 +143,12 @@ pub fn deterministic_bank_parse(text: &str, source_app_hint: Option<&str>) -> Ba
     } else if lower.contains("transfer masuk")
         || lower.contains("dana masuk")
         || lower.contains("uang masuk")
+        || lower.contains("masuk ke rekening")
+        || lower.contains("saldo bertambah")
         || lower.contains("diterima dari")
         || lower.contains("kredit")
         || lower.contains("cashback")
+        || has_split_income_masuk
         || (lower.contains("bi-fast") && lower.contains("dari"))
     {
         tx_type = "INCOME";
@@ -263,8 +274,22 @@ pub fn deterministic_bank_parse(text: &str, source_app_hint: Option<&str>) -> Ba
         .and_then(|c| c.get(1))
         .map(|m| m.as_str().trim().to_string());
 
+    static KET_RE: OnceLock<Option<Regex>> = OnceLock::new();
+    static KET_TO_RE: OnceLock<Option<Regex>> = OnceLock::new();
+    let ket_match = compile_cached(&KET_RE, r"(?i)\bket\s*:\s*([^\n]+)")
+        .and_then(|re| re.captures(text))
+        .and_then(|c| c.get(1))
+        .map(|m| m.as_str().trim().to_string());
+
     let mut merchant_or_sender = if tx_type == "INCOME" && from_match.is_some() {
         from_match.unwrap_or_default()
+    } else if tx_type == "INCOME" && ket_match.is_some() {
+        let raw_ket = ket_match.unwrap_or_default();
+        if let Some(re) = compile_cached(&KET_TO_RE, r"(?i)\bto\s+.*") {
+            re.replace(&raw_ket, "").trim().to_string()
+        } else {
+            raw_ket
+        }
     } else if let Some(v) = at_match {
         v
     } else if let Some(v) = to_match {

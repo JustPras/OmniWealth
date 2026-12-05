@@ -73,7 +73,7 @@ export function generateSyncToken(): string {
 const DEFAULT_NOTIFICATION_CONFIG: AutoSyncNotificationConfig = {
   enabled: true,
   autoCommit: true,
-  monitoredApps: ['bca', 'mandiri', 'bri', 'bni', 'jago', 'gopay', 'ovo', 'dana', 'shopeepay'],
+  monitoredApps: ['bca', 'mandiri', 'bri', 'bni', 'jago', 'seabank', 'gopay', 'ovo', 'dana', 'shopeepay'],
   clipboardDetection: false,
   internalTransferMatching: true,
   syncSecretToken: '',

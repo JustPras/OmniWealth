@@ -1,12 +1,15 @@
 package com.rupya.nativeapp.notification
 
 import android.app.Notification
+import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONArray
 import org.json.JSONObject
+import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -19,68 +22,35 @@ data class CapturedNativeNotification(
 )
 
 /**
- * On-device Android NotificationListenerService for OmniWealth.
- * Listens exclusively to user-selected bank and e-wallet packages and buffers
- * financial mutation notifications locally in SharedPreferences — zero third-party
- * automation apps (no MacroDroid/Tasker) and zero network transmission.
+ * On-device Android NotificationListenerService for Rupya.
+ * Listens exclusively to user-selected bank and e-wallet packages, sweeps unread
+ * active tray notifications on connect/drain (resilient to MIUI/HyperOS background kills),
+ * and buffers financial mutation notifications locally in SharedPreferences.
  */
 class OmniNotificationListenerService : NotificationListenerService() {
 
   override fun onListenerConnected() {
     super.onListenerConnected()
     isServiceConnected = true
+    activeServiceRef = WeakReference(this)
+    val captured = syncActiveNotifications(applicationContext, this)
+    if (captured > 0) {
+      onNewNotificationListener?.invoke()
+    }
   }
 
   override fun onListenerDisconnected() {
     isServiceConnected = false
+    activeServiceRef = null
     super.onListenerDisconnected()
   }
 
   override fun onNotificationPosted(sbn: StatusBarNotification?) {
     if (sbn == null) return
     val ctx = applicationContext
-    if (!isSyncEnabled(ctx)) return
-
-    val notification = sbn.notification ?: return
-    if ((notification.flags and Notification.FLAG_ONGOING_EVENT) != 0) return
-    if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
-
-    val pkg = sbn.packageName ?: return
-    if (pkg == ctx.packageName) return
-
-    val monitored = getMonitoredPackages(ctx)
-    if (!monitored.contains(pkg)) return
-
-    val extras = notification.extras ?: return
-    val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
-    val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim().orEmpty()
-    val shortText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
-    val body = if (bigText.isNotEmpty()) bigText else shortText
-
-    val combined = when {
-      body.isEmpty() -> title
-      title.isEmpty() -> body
-      body.contains(title, ignoreCase = true) -> body
-      else -> "$title: $body"
-    }.trim()
-
-    if (combined.length < 4) return
-
-    // Rapid duplicate guard (within 5 seconds for identical package + text)
-    val now = System.currentTimeMillis()
-    val dedupKey = "$pkg|$combined"
-    val lastPosted = recentPosts[dedupKey]
-    if (lastPosted != null && now - lastPosted < RAPID_DEDUP_WINDOW_MS) {
-      return
+    if (ingestStatusBarNotification(ctx, sbn, markActiveKey = true)) {
+      onNewNotificationListener?.invoke()
     }
-    recentPosts[dedupKey] = now
-    if (recentPosts.size > 100) {
-      recentPosts.entries.removeIf { now - it.value > RAPID_DEDUP_WINDOW_MS }
-    }
-
-    val postTime = if (sbn.postTime > 0L) sbn.postTime else now
-    enqueueNotification(ctx, pkg, title, combined, postTime)
-    onNewNotificationListener?.invoke()
   }
 
   companion object {
@@ -88,7 +58,9 @@ class OmniNotificationListenerService : NotificationListenerService() {
     private const val KEY_SYNC_ENABLED = "sync_enabled"
     private const val KEY_MONITORED_PACKAGES = "monitored_packages"
     private const val KEY_PENDING_QUEUE = "pending_queue"
+    private const val KEY_CAPTURED_ACTIVE_KEYS = "captured_active_keys_v1"
     private const val MAX_QUEUE_SIZE = 100
+    private const val MAX_ACTIVE_KEYS = 150
     private const val RAPID_DEDUP_WINDOW_MS = 5_000L
 
     private val queueLock = Any()
@@ -97,6 +69,9 @@ class OmniNotificationListenerService : NotificationListenerService() {
 
     @Volatile
     var isServiceConnected: Boolean = false
+
+    @Volatile
+    var activeServiceRef: WeakReference<OmniNotificationListenerService>? = null
 
     @Volatile
     var onNewNotificationListener: (() -> Unit)? = null
@@ -109,6 +84,7 @@ class OmniNotificationListenerService : NotificationListenerService() {
       "src.com.bni",
       "id.co.bni.wondr",
       "com.jago.digitalbanking",
+      "com.seabank.id",
       "com.gojek.app",
       "com.gopay.app",
       "ovo.id",
@@ -125,6 +101,18 @@ class OmniNotificationListenerService : NotificationListenerService() {
       }
     }
 
+    fun requestServiceRebindIfNeeded(context: Context) {
+      if (isServiceConnected) return
+      if (!isNotificationAccessEnabled(context)) return
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+        try {
+          requestRebind(ComponentName(context, OmniNotificationListenerService::class.java))
+        } catch (_: Exception) {
+          // Best-effort nudge for OS battery managers (MIUI/HyperOS/ColorOS)
+        }
+      }
+    }
+
     fun isSyncEnabled(context: Context): Boolean {
       val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       return prefs.getBoolean(KEY_SYNC_ENABLED, true)
@@ -133,6 +121,9 @@ class OmniNotificationListenerService : NotificationListenerService() {
     fun setSyncEnabled(context: Context, enabled: Boolean) {
       val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       prefs.edit().putBoolean(KEY_SYNC_ENABLED, enabled).apply()
+      if (enabled) {
+        requestServiceRebindIfNeeded(context)
+      }
     }
 
     fun getMonitoredPackages(context: Context): Set<String> {
@@ -144,6 +135,150 @@ class OmniNotificationListenerService : NotificationListenerService() {
     fun setMonitoredPackages(context: Context, packages: Set<String>) {
       val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       prefs.edit().putStringSet(KEY_MONITORED_PACKAGES, HashSet(packages)).apply()
+    }
+
+    private fun extractNotificationText(notification: Notification): Pair<String, String> {
+      val extras = notification.extras ?: return Pair("", "")
+      val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+      val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim().orEmpty()
+      val shortText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+      val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim().orEmpty()
+
+      val linesText = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+        ?.mapNotNull { it?.toString()?.trim() }
+        ?.filter { it.isNotEmpty() }
+        ?.joinToString(" ")
+        .orEmpty()
+
+      val body = when {
+        bigText.isNotEmpty() -> bigText
+        shortText.isNotEmpty() -> shortText
+        linesText.isNotEmpty() -> linesText
+        else -> subText
+      }
+
+      val combined = when {
+        body.isEmpty() -> title
+        title.isEmpty() -> body
+        body.contains(title, ignoreCase = true) -> body
+        else -> "$title: $body"
+      }.trim()
+
+      return Pair(title, combined)
+    }
+
+    private fun ingestStatusBarNotification(
+      ctx: Context,
+      sbn: StatusBarNotification,
+      markActiveKey: Boolean
+    ): Boolean {
+      if (!isSyncEnabled(ctx)) return false
+
+      val notification = sbn.notification ?: return false
+      if ((notification.flags and Notification.FLAG_ONGOING_EVENT) != 0) return false
+      if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return false
+
+      val pkg = sbn.packageName ?: return false
+      if (pkg == ctx.packageName) return false
+
+      val monitored = getMonitoredPackages(ctx)
+      if (!monitored.contains(pkg)) return false
+
+      val (title, combined) = extractNotificationText(notification)
+      if (combined.length < 4) return false
+
+      val now = System.currentTimeMillis()
+      val postTime = if (sbn.postTime > 0L) sbn.postTime else now
+      val activeSignature = "$pkg|$postTime|${combined.hashCode()}"
+
+      synchronized(queueLock) {
+        if (markActiveKey && hasActiveSignature(ctx, activeSignature)) {
+          return false
+        }
+
+        val dedupKey = "$pkg|$combined"
+        val lastPosted = recentPosts[dedupKey]
+        if (lastPosted != null && now - lastPosted < RAPID_DEDUP_WINDOW_MS) {
+          if (markActiveKey) recordActiveSignature(ctx, activeSignature)
+          return false
+        }
+        recentPosts[dedupKey] = now
+        if (recentPosts.size > 100) {
+          recentPosts.entries.removeIf { now - it.value > RAPID_DEDUP_WINDOW_MS }
+        }
+
+        if (markActiveKey) {
+          recordActiveSignature(ctx, activeSignature)
+        }
+        enqueueNotification(ctx, pkg, title, combined, postTime)
+        return true
+      }
+    }
+
+    /**
+     * Sweeps unread notifications still present in Android's notification drawer.
+     * Recovers missed bank alerts on devices where OEM battery savers (e.g. HyperOS/MIUI)
+     * paused background NotificationListenerService delivery.
+     */
+    fun syncActiveNotifications(
+      ctx: Context,
+      explicitService: OmniNotificationListenerService? = null
+    ): Int {
+      if (!isSyncEnabled(ctx) || !isNotificationAccessEnabled(ctx)) return 0
+      val service = explicitService ?: activeServiceRef?.get() ?: return 0
+      val activeList = try {
+        service.activeNotifications
+      } catch (_: Exception) {
+        null
+      } ?: return 0
+
+      var added = 0
+      for (sbn in activeList) {
+        if (sbn != null && ingestStatusBarNotification(ctx, sbn, markActiveKey = true)) {
+          added++
+        }
+      }
+      return added
+    }
+
+    private fun hasActiveSignature(context: Context, signature: String): Boolean {
+      val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      val raw = prefs.getString(KEY_CAPTURED_ACTIVE_KEYS, "[]") ?: "[]"
+      return try {
+        val arr = JSONArray(raw)
+        for (i in 0 until arr.length()) {
+          if (arr.optString(i) == signature) return true
+        }
+        false
+      } catch (_: Exception) {
+        false
+      }
+    }
+
+    private fun recordActiveSignature(context: Context, signature: String) {
+      val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      val raw = prefs.getString(KEY_CAPTURED_ACTIVE_KEYS, "[]") ?: "[]"
+      val arr = try {
+        JSONArray(raw)
+      } catch (_: Exception) {
+        JSONArray()
+      }
+      for (i in 0 until arr.length()) {
+        if (arr.optString(i) == signature) return
+      }
+      arr.put(signature)
+
+      val bounded = if (arr.length() > MAX_ACTIVE_KEYS) {
+        val trimmed = JSONArray()
+        val start = arr.length() - MAX_ACTIVE_KEYS
+        for (i in start until arr.length()) {
+          trimmed.put(arr.optString(i))
+        }
+        trimmed
+      } else {
+        arr
+      }
+      prefs.edit().putString(KEY_CAPTURED_ACTIVE_KEYS, bounded.toString()).apply()
     }
 
     fun enqueueNotification(
@@ -171,7 +306,6 @@ class OmniNotificationListenerService : NotificationListenerService() {
         }
         arr.put(item)
 
-        // Trim oldest entries if queue exceeds MAX_QUEUE_SIZE
         val bounded = if (arr.length() > MAX_QUEUE_SIZE) {
           val trimmed = JSONArray()
           val start = arr.length() - MAX_QUEUE_SIZE
@@ -200,6 +334,9 @@ class OmniNotificationListenerService : NotificationListenerService() {
     }
 
     fun consumePendingNotifications(context: Context): List<CapturedNativeNotification> {
+      requestServiceRebindIfNeeded(context)
+      syncActiveNotifications(context)
+
       synchronized(queueLock) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_PENDING_QUEUE, "[]") ?: "[]"

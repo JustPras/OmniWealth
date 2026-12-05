@@ -60,7 +60,13 @@ interface WealthContextType {
   // Computed Financial Metrics
   totalCash: number;
   totalStocks: number;
+  totalStockCost: number;
+  stockUnrealizedPnL: number;
+  stockUnrealizedPnLPercent: number;
   totalCryptos: number;
+  totalCryptoCost: number;
+  cryptoUnrealizedPnL: number;
+  cryptoUnrealizedPnLPercent: number;
   totalGrossAssets: number;
   totalLiabilities: number;
   totalNetWorth: number;
@@ -139,7 +145,7 @@ export const WealthProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [notificationConfig, setNotificationConfig] = useState<AutoSyncNotificationConfig>({
     enabled: true,
     autoCommit: true,
-    monitoredApps: ['bca', 'mandiri', 'bri', 'bni', 'jago', 'gopay', 'ovo', 'dana', 'shopeepay'],
+    monitoredApps: ['bca', 'mandiri', 'bri', 'bni', 'jago', 'seabank', 'gopay', 'ovo', 'dana', 'shopeepay'],
     clipboardDetection: false,
   });
   const [notificationLogs, setNotificationLogs] = useState<CapturedNotificationLog[]>([]);
@@ -222,8 +228,12 @@ export const WealthProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     totalCash,
     totalStocks,
     totalStockCost,
+    stockUnrealizedPnL,
+    stockUnrealizedPnLPercent,
     totalCryptos,
     totalCryptoCost,
+    cryptoUnrealizedPnL,
+    cryptoUnrealizedPnLPercent,
     totalGrossAssets,
     totalLiabilities,
     totalNetWorth,
@@ -263,6 +273,10 @@ export const WealthProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     const netWorth = grossAssets - liabilitiesVal;
     const investments = stocksVal + cryptosVal;
     const investmentCost = stocksCost + cryptosCost;
+    const stockPnL = stocksVal - stocksCost;
+    const stockPnLPct = stocksCost > 0 ? stockPnL / stocksCost : 0;
+    const cryptoPnL = cryptosVal - cryptosCost;
+    const cryptoPnLPct = cryptosCost > 0 ? cryptoPnL / cryptosCost : 0;
     const unrealizedPnL = investments - investmentCost;
     const unrealizedPnLPercent = investmentCost > 0 ? unrealizedPnL / investmentCost : 0;
 
@@ -277,14 +291,18 @@ export const WealthProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     }, 0);
 
     const changeRp = stockChange + cryptoChange;
-    const changePercent = investments > 0 ? changeRp / investments : 0.0125;
+    const changePercent = investments > 0 ? changeRp / investments : 0;
 
     return {
       totalCash: cash,
       totalStocks: stocksVal,
       totalStockCost: stocksCost,
+      stockUnrealizedPnL: stockPnL,
+      stockUnrealizedPnLPercent: stockPnLPct,
       totalCryptos: cryptosVal,
       totalCryptoCost: cryptosCost,
+      cryptoUnrealizedPnL: cryptoPnL,
+      cryptoUnrealizedPnLPercent: cryptoPnLPct,
       totalGrossAssets: grossAssets,
       totalLiabilities: liabilitiesVal,
       totalNetWorth: netWorth,
@@ -685,10 +703,31 @@ export const WealthProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         }
       }
 
-      // Find matched account or create one
+      // Find matched account by account-number digits, bank keyword, or fallback to primary BANK
       const bankLower = parsed.bankName.toLowerCase();
+      const textNumberTokens = (text.match(/\d{3,}/g) || []);
       let matchedAccount =
+        accounts.find((a) => {
+          const digits = (a.accountNumber || '').replace(/\D/g, '');
+          if (digits.length < 3) return false;
+          const tail = digits.slice(-4);
+          return textNumberTokens.some(
+            (tok) => tok.endsWith(digits) || tok.endsWith(tail) || digits.endsWith(tok)
+          );
+        }) ||
         accounts.find((a) => a.name.toLowerCase().includes(bankLower)) ||
+        (bankLower.includes('bri')
+          ? accounts.find((a) => {
+              const n = a.name.toLowerCase();
+              return n.includes('bri') || n.includes('brimo');
+            })
+          : undefined) ||
+        (bankLower.includes('bni')
+          ? accounts.find((a) => {
+              const n = a.name.toLowerCase();
+              return n.includes('bni') || n.includes('wondr');
+            })
+          : undefined) ||
         (bankLower.includes('jago')
           ? accounts.find((a) => a.name.toLowerCase().includes('jago'))
           : undefined) ||
@@ -697,6 +736,21 @@ export const WealthProvider: React.FC<{ children: ReactNode }> = ({ children }) 
           : undefined) ||
         (bankLower.includes('mandiri')
           ? accounts.find((a) => a.name.toLowerCase().includes('mandiri'))
+          : undefined) ||
+        (bankLower.includes('seabank')
+          ? accounts.find((a) => a.name.toLowerCase().includes('seabank'))
+          : undefined) ||
+        (bankLower.includes('gopay')
+          ? accounts.find((a) => a.name.toLowerCase().includes('gopay'))
+          : undefined) ||
+        (bankLower.includes('ovo')
+          ? accounts.find((a) => a.name.toLowerCase().includes('ovo'))
+          : undefined) ||
+        (bankLower.includes('dana')
+          ? accounts.find((a) => a.name.toLowerCase().includes('dana'))
+          : undefined) ||
+        (bankLower.includes('shopee')
+          ? accounts.find((a) => a.name.toLowerCase().includes('shopee'))
           : undefined) ||
         accounts.find((a) => a.type === 'BANK') ||
         accounts[0];
@@ -1855,7 +1909,13 @@ export const WealthProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       lastUpdated,
       totalCash,
       totalStocks,
+      totalStockCost,
+      stockUnrealizedPnL,
+      stockUnrealizedPnLPercent,
       totalCryptos,
+      totalCryptoCost,
+      cryptoUnrealizedPnL,
+      cryptoUnrealizedPnLPercent,
       totalGrossAssets,
       totalLiabilities,
       totalNetWorth,
@@ -1922,7 +1982,13 @@ export const WealthProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       lastUpdated,
       totalCash,
       totalStocks,
+      totalStockCost,
+      stockUnrealizedPnL,
+      stockUnrealizedPnLPercent,
       totalCryptos,
+      totalCryptoCost,
+      cryptoUnrealizedPnL,
+      cryptoUnrealizedPnLPercent,
       totalGrossAssets,
       totalLiabilities,
       totalNetWorth,
